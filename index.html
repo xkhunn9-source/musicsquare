@@ -192,6 +192,19 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
 
 
 .modal{background:#fff;color:#181818;box-shadow:0 14px 50px #0002;max-height:85dvh;overflow:auto}.modal input,.shortcut-item,.modal-close-btn,.shortcut-key kbd,.modal-title-icon{background:#f2f2f6;color:#202024;box-shadow:none}.modal-backdrop{background:#0005}.modal input{font-size:16px}
+#mixPanel{display:none}body[data-view=radio] #mixPanel{display:block}
+.mixTabs{display:flex;background:#efeff2;padding:3px;border-radius:11px;width:min(100%,400px)}
+.mixTabs button{flex:1;color:#34343a;background:none;font-size:14px;padding:7px 9px}
+.mixTabs .chosen{background:white;font-weight:600;box-shadow:0 1px 4px #0002}
+.mixActions,.mixActions label,#mixStart{display:flex;align-items:center;gap:8px}
+.mixActions{margin:17px 0 11px}.mixActions button{font-size:14px;font-weight:600;padding:9px 15px}.mixActions label{margin-left:auto;color:#54545b;font-size:13px;cursor:pointer}
+#mixStart{background:var(--accent);color:white}#mixStart svg{width:15px;height:15px}
+#autoMusic{appearance:none;background:#c8c8cd;width:40px;height:24px;border-radius:15px;margin:0;padding:2px;cursor:pointer}
+#autoMusic:checked{background:#28b665}#autoMusic:before{content:'';display:block;width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 1px 3px #0002}
+#autoMusic:checked:before{transform:translateX(16px)}
+#mixHint{font-size:13px;color:#73737b;padding-bottom:13px}
+@media(max-width:760px){.mixActions button{padding:9px 10px;font-size:13px}.mixActions label{font-size:12px;gap:5px}.mixActions{gap:6px;margin-top:12px}#mixHint{font-size:12px}.playlist-tab{min-width:0;padding-inline:0}.track-meta-sub span:last-child{font-size:10px}}
+@media(max-width:360px){.mixActions button{padding:8px 6px}#mixStart{gap:3px}}
   </style>
   <meta name="theme-color" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -235,7 +248,12 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
           </div>
           <span class="chip" data-i18n="searchSubtitle">支持网易云 / QQ / 酷我 / JOOX</span>
         </div>
-        <div class="section-title"><h2 id="pageTitle">核动力驴</h2></div><div class="search-panel-content">
+        <div class="section-title"><h2 id="pageTitle">核动力驴</h2></div><div id="mixPanel">
+            <div class="mixTabs"><button data-mix="mix"></button><button data-mix="pop"></button><button data-mix="known"></button></div>
+            <div class="mixActions"><button id="mixStart"></button><button id="mixRefresh"></button><label><span id="autoLabel"></span><input type="checkbox" id="autoMusic" role="switch"></label></div>
+            <div id="mixHint" aria-live="polite"></div>
+          </div>
+          <div class="search-panel-content">
           <div class="search-row ripple-target">
             <span class="search-prefix">🔍</span>
             <input id="search-input" class="input" type="text"
@@ -369,7 +387,8 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
             <span data-i18n="playlistTitle">播放列表</span>
           </div>
           <div class="playlist-tabs ripple-target">
-            <button class="playlist-tab active" data-tab="results"><span data-i18n="tabResults">搜索结果</span></button>
+            <button class="playlist-tab active" data-tab="radio"><span data-i18n="tabRadio">推荐</span></button>
+            <button class="playlist-tab" data-tab="results"><span data-i18n="tabResults">搜索结果</span></button>
             <button class="playlist-tab" data-tab="favorites"><span data-i18n="tabFavorites">我的收藏</span></button>
             <button class="playlist-tab" data-tab="playlists"><span data-i18n="tabCustomLists">自建歌单</span></button>
           </div>
@@ -520,7 +539,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
         playerStatusPaused:"已暂停",
         lyricsEmpty:"暂无同步歌词",
         playlistTitle:"播放列表",
-        tabResults:"搜索",
+        tabRadio:"推荐",tabResults:"搜索",
         tabFavorites:"收藏",
         tabCustomLists:"歌单",
         playlistInfoResults:"搜索结果",
@@ -601,7 +620,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
         playerStatusPaused:"Paused",
         lyricsEmpty:"No lyrics yet. Try a song with LRC lyrics.",
         playlistTitle:"Playlists",
-        tabResults:"Default",
+        tabRadio:"For You",tabResults:"Search",
         tabFavorites:"Favorites",
         tabCustomLists:"Playlists",
         playlistInfoResults:"Search Result List",
@@ -809,6 +828,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
     }
 
     function saveLibraryToStorage(){
+      radio.dirty=true;
       try{
         localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(getLibrarySnapshot()));
       }catch(e){
@@ -990,7 +1010,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
     // ===================== 各平台搜索 =====================
 
     // 网易云搜索：qijieya meting search
-    async function searchNetease(kw, page, num, signal){
+    async function searchNetease(kw, page, num, signal, bucket=state){
       const requestLimit=Math.max(1,page||1)*Math.max(1,num||10);
       const url=`https://api.qijieya.cn/meting/?type=search&id=${encodeURIComponent(kw)}&limit=${encodeURIComponent(requestLimit)}&server=netease`;
       let added=0;
@@ -1015,7 +1035,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
         json.forEach((it, idx)=>{
           const songId = pickQueryParam(it.url, 'id') || `${kw}-${idx+1}`;
           const uid=`netease-${songId}`;
-          if(state.trackMap.has(uid))return;
+          if(bucket.trackMap.has(uid))return;
 
           const track={
             uid,
@@ -1037,8 +1057,8 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
             quality:null,
             qualityLabel:null
           };
-          state.trackMap.set(uid,track);
-          state.searchResults.push(track);
+          bucket.trackMap.set(uid,track);
+          bucket.searchResults.push(track);
           added++;
         });
 
@@ -1047,7 +1067,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
     }
 
     // QQ 搜索：使用 tang 的 QQ 音乐搜索 API（只拿列表，不拿 url）
-    async function searchQQ(kw, limit, signal) {
+    async function searchQQ(kw, limit, signal, bucket=state) {
     // 新接口：返回直接是数组（或有些情况下可能包一层 data，下面做了兼容）
     const url =
         `https://tang.api.s01s.cn/music_open_api.php` +
@@ -1075,7 +1095,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
         if (!mid) return;
 
         const uid = `qq-${mid}`;
-        if (state.trackMap.has(uid)) return;
+        if (bucket.trackMap.has(uid)) return;
 
         const indexInList = idx + 1; // 1-based：作为 qqIndex / displayIndex
 
@@ -1119,8 +1139,8 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
             pay: it.pay || null
         };
 
-        state.trackMap.set(uid, track);
-        state.searchResults.push(track);
+        bucket.trackMap.set(uid, track);
+        bucket.searchResults.push(track);
         added++;
         });
     } catch (e) {
@@ -1131,7 +1151,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
     }
 
     // 酷我搜索：OIAPI
-    async function searchKuwo(kw, limit, signal){
+    async function searchKuwo(kw, limit, signal, bucket=state){
       const url=`https://oiapi.net/api/Kuwo?msg=${encodeURIComponent(kw)}&page=1&limit=${encodeURIComponent(limit)}`;
       let added=0;
       try{
@@ -1147,7 +1167,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
           if(!rid)return;
 
           const uid=`kuwo-${rid}`;
-          if(state.trackMap.has(uid))return;
+          if(bucket.trackMap.has(uid))return;
 
           const track={
             uid,
@@ -1169,8 +1189,8 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
             qualityLabel:null
           };
 
-          state.trackMap.set(uid,track);
-          state.searchResults.push(track);
+          bucket.trackMap.set(uid,track);
+          bucket.searchResults.push(track);
           added++;
         });
       }catch(e){
@@ -1183,7 +1203,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
     const JOOX_BR = 4;
 
     // JOOX 搜索
-    async function searchJoox(kw, limit, signal){
+    async function searchJoox(kw, limit, signal, bucket=state){
       const url=`https://apicx.asia/api/joox_music?msg=${encodeURIComponent(kw)}&token=${encodeURIComponent(JOOX_TOKEN)}&br=${encodeURIComponent(JOOX_BR)}`;
       let added=0;
       try{
@@ -1196,7 +1216,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
           const songMid=it.songmid || '';
           const songId=it['歌曲ID'] || songMid || (idx+1);
           const uid=`joox-${songMid || songId}`;
-          if(state.trackMap.has(uid))return;
+          if(bucket.trackMap.has(uid))return;
 
           const track={
             uid,
@@ -1220,8 +1240,8 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
             qualityLabel:null
           };
 
-          state.trackMap.set(uid,track);
-          state.searchResults.push(track);
+          bucket.trackMap.set(uid,track);
+          bucket.searchResults.push(track);
           added++;
         });
       }catch(e){
@@ -1236,6 +1256,152 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
     const local=(zh,en)=>state.language==='zh'?zh:en;
     function save(key,value){try{localStorage.setItem('pm-'+key,JSON.stringify(value))}catch{}}
     function read(key,fallback){try{return JSON.parse(localStorage.getItem('pm-'+key))??fallback}catch{return fallback}}
+    // Only count time actually played. Seeking, buffering and paused time don't count.
+    const radio={mode:'mix',items:[],busy:false,run:0,pending:false};
+    const installed=/AtomicDonkey\//.test(navigator.userAgent)||navigator.standalone===true||window.matchMedia?.('(display-mode: standalone)').matches;
+    let autoplay=read('autoplay',!!installed);
+    const normalize=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[\s·.,，。!！、]/g,'');
+    const songKey=x=>normalize(x.title)+'|'+normalize(x.artist);
+    function historyRows(){
+      const rows=read('listens',[]);
+      return Array.isArray(rows)?rows.filter(x=>x?.track?.uid&&x.track.title):[];
+    }
+    let heard=0,lastPosition=0,counted=false;
+    function listenTick(a){
+      const diff=a.currentTime-lastPosition;
+      lastPosition=a.currentTime;
+      if(counted||a.paused||a.seeking||diff<=0||diff>3||!state.currentTrack)return;
+      heard+=diff;
+      if(heard<30)return;
+      counted=true;radio.dirty=true;
+      const track=serializeTrack(state.currentTrack);
+      if(!track)return;
+      const rows=historyRows(),key=songKey(track),prev=rows.find(r=>songKey(r.track)===key);
+      save('listens',[{track,at:Date.now(),plays:(prev?.plays||0)+1},...rows.filter(r=>songKey(r.track)!==key)].slice(0,100));
+    }
+    function shuffle(items){
+      const out=items.slice();
+      for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
+      return out;
+    }
+    function personal(){
+      const bySong=new Map();
+      function add(track,weight,reason){
+        if(!track?.uid||!track.title||!state.enabledSources[track.source])return;
+        const key=songKey(track),old=bySong.get(key);
+        if(old){old.score+=weight;return}
+        bySong.set(key,{track,score:weight,reason});
+      }
+      for(const row of historyRows())add(row.track,2+Math.log2(1+row.plays)*3+4*Math.exp((row.at-Date.now())/1209600000),'heard');
+      for(const track of state.favorites)add(track,7,'fav');
+      for(const pl of state.playlists)for(const track of pl.tracks)add(track,2,'saved');
+      return [...bySong.values()].map(x=>({...x,rank:x.score*(.7+Math.random()*.6)})).sort((a,b)=>b.rank-a.rank);
+    }
+    async function suggestions(keyword,signal){
+      const bucket={trackMap:new Map(),searchResults:[]};
+      const jobs=[];
+      if(state.enabledSources.kuwo)jobs.push(searchKuwo(keyword,12,signal,bucket));
+      if(state.enabledSources.qq)jobs.push(searchQQ(keyword,12,signal,bucket));
+      if(state.enabledSources.netease&&jobs.length<2)jobs.push(searchNetease(keyword,1,12,signal,bucket));
+      if(state.enabledSources.joox&&jobs.length===0)jobs.push(searchJoox(keyword,12,signal,bucket));
+      await Promise.allSettled(jobs);
+      return bucket.searchResults.filter(t=>t.title&&t.artist&&!/伴奏|串烧|铃声|纯享片段|翻唱合集|歌曲合集/.test(t.title));
+    }
+    function populate(segments){
+      const seen=new Set(),titles=new Set(),counts=new Map(),items=[];
+      for(let i=0;i<40&&items.length<24;i++){
+        for(const group of segments){
+          const entry=group[i];
+          if(!entry)continue;
+          const {track,reason}=entry,key=songKey(track),title=normalize(track.title),artist=normalize(track.artist);
+          if(seen.has(key)||titles.has(title)||!state.enabledSources[track.source])continue;
+          if(reason==='pop'&&(counts.get(artist)||0)>=2)continue;
+          seen.add(key);titles.add(title);counts.set(artist,(counts.get(artist)||0)+1);
+          items.push({...track,reason});
+          if(items.length>=24)break;
+        }
+      }
+      return items;
+    }
+    function refreshView(){
+      if(document.body.dataset.view==='radio')renderPlaylistList();
+    }
+    function tryStart(){
+      if(!radio.pending||!radio.items.length||state.currentTrack||document.body.dataset.view!=='radio')return;
+      radio.pending=false;
+      playFromList('radio',0);
+    }
+    async function recommend(mode,start=false){
+      radio.controller?.abort();
+      const run=++radio.run,ctrl=radio.controller=new AbortController();
+      radio.mode=mode;radio.busy=true;radio.pending=start;
+      const familiar=personal();
+      const oldFirst=radio.items[0]?.uid||read('lastStart','');
+      if(familiar.length>1&&familiar[0].track.uid===oldFirst)familiar.push(familiar.shift());
+      const known=mode==='pop'?[]:familiar;
+      radio.items=populate([known]);
+      refreshView();
+      // Start a familiar song immediately; extend this same queue as the searches arrive.
+      const initial=radio.items;
+      tryStart();
+      const popTerms=['华语流行','热门流行歌曲','华语热歌','流行金曲','流行音乐'];
+      const n=Number(read('turn',0))%popTerms.length;save('turn',n+1);
+      const artist=known.find(e=>e.track.artist)?.track.artist.split(/[,，、/&]/)[0].trim();
+      const timeout=setTimeout(()=>ctrl.abort(),6500);
+      let popular=[],similar=[];
+      if(mode!=='known'){
+        const terms=[popTerms[n],mode==='mix'&&artist?artist:popTerms[(n+2)%popTerms.length]];
+        const results=await Promise.all(terms.map(k=>suggestions(k,ctrl.signal)));
+        if(artist&&mode==='mix'){
+          popular=results[0];
+          similar=results[1].filter(x=>normalize(x.artist).includes(normalize(artist)));
+        }else popular=results.flat();
+      }
+      clearTimeout(timeout);
+      if(run!==radio.run)return;
+      const fresh=shuffle(popular).map(track=>({track,reason:'pop'}));
+      const related=shuffle(similar).slice(0,5).map(track=>({track,reason:'artist'}));
+      const final=populate([known,fresh,related]);
+      if(final.length>1&&final[0].uid===oldFirst&&!known.length)final.push(final.shift());
+      if(state.radioList===initial&&state.playContext.type==='radio'){
+        const current=queue[state.playContext.index];
+        const rest=final.filter(t=>songKey(t)!==songKey(current));
+        queue=[current,...rest];state.playContext.index=0;planNext();
+        radio.items=queue.slice();state.radioList=radio.items;
+      }else radio.items=final;
+      radio.busy=false;
+      refreshView();tryStart();radio.pending=false;
+      if(radio.items.length)save('lastStart',radio.items[0].uid);
+    }
+    function radioUI(){
+      const labels={mix:local('为你推荐','For You'),pop:local('流行','Pop'),known:local('常听','On Repeat')};
+      for(const b of document.querySelectorAll('[data-mix]')){
+        b.textContent=labels[b.dataset.mix];b.classList.toggle('chosen',b.dataset.mix===radio.mode);
+        b.setAttribute('aria-pressed',b.dataset.mix===radio.mode);
+      }
+      $('autoLabel').textContent=local('打开自动播放','Autoplay on open');
+      $('mixRefresh').textContent=local('换一批','Refresh');
+      $('mixStart').innerHTML=icon('play')+local('播放全部','Play All');
+      $('mixStart').disabled=!radio.items.length;
+      $('mixRefresh').disabled=radio.busy;
+      $('mixHint').textContent=radio.busy?local('正在挑选歌曲…','Finding music…'):
+        !radio.items.length?(radio.mode==='known'?local('收藏歌曲或听满 30 秒后，它们会出现在这里。','Save a song or listen for 30 seconds.'):local('暂无结果，请检查网络和搜索页的音源设置。','Check the network and music sources.')):
+        radio.mode==='known'?local('根据本机的播放记录、收藏和歌单排序','Based on your listening and library'):
+        radio.mode==='pop'?local('从流行曲目中轮换精选','A rotating selection of pop songs'):
+        radio.items.some(x=>x.reason!=='pop')?local('从常听、收藏和喜欢的歌手中挑选','Inspired by your library and favorite artists'):local('先听流行曲目，收藏后推荐更贴近你的口味','Start with pop and save songs to personalize');
+    }
+    function initRadio(){
+      $('autoMusic').checked=autoplay;
+      $('autoMusic').onchange=e=>{
+        autoplay=e.target.checked;save('autoplay',autoplay);
+        if(!autoplay)radio.pending=false;
+      };
+      $('mixStart').onclick=()=>playFromList('radio',0);
+      $('mixRefresh').onclick=()=>recommend(radio.mode);
+      document.querySelectorAll('[data-mix]').forEach(b=>b.onclick=()=>recommend(b.dataset.mix));
+      recommend('mix',autoplay);
+    }
+
     async function searchAllSources(reset){
       const enabled=Object.keys(state.enabledSources).filter(k=>state.enabledSources[k]);
       const kw=reset?dom.searchInput.value.trim():state.searchKeyword;
@@ -1743,6 +1909,8 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
       dom.currentTime.textContent=dom.totalTime.textContent='00:00';
       deadline=setTimeout(()=>failedPlayback(run),16000);
 
+      if(!resumeAt){heard=0;counted=false}
+      lastPosition=resumeAt;
       state.currentTrack=track;
       state.playContext=context||state.playContext;
 
@@ -1819,7 +1987,8 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
 
     function playFromList(type,index,plId){
       let list;
-      if(type==='results') list=getInterleavedSearchList();
+      if(type==='radio')list=radio.items;
+      else if(type==='results') list=getInterleavedSearchList();
       else if(type==='favorites') list=state.favorites;
       else{
         const pl=state.playlists.find(p=>p.id===plId);
@@ -1831,6 +2000,8 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
       }
       if(index<0)index=list.length-1;
       if(index>=list.length)index=0;
+      radio.pending=false;
+      state.radioList=type==='radio'?radio.items:null;
       queue=list.slice();
       state.queueResults=type==='results'?state.searchResults:null;
       state.playContext={type,index,playlistId:plId||null};
@@ -1845,6 +2016,10 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
         return;
       }
       if(!state.currentTrack){
+        if(document.body.dataset.view==='radio'&&!radio.items.length){
+          if(radio.busy)radio.pending=true;else recommend(radio.mode,true);
+          return;
+        }
         if(!state.searchKeyword&&document.body.dataset.view==='results'){
           if(state.favorites.length)return playFromList('favorites',0);
           if(document.body.classList.contains('expanded'))document.querySelector('.collapse').click();dom.searchInput.focus();return showToast(local('先选择一首歌','Choose a song first'));
@@ -1926,7 +2101,8 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
 
     function updatePlaylistInfoLabel(){
       const tab=document.querySelector('.playlist-tab.active')?.dataset.tab||'results';
-      if(tab==='results')dom.playlistInfo.textContent=state.searchKeyword?t('playlistInfoResults'):local('浏览分类','Browse categories');
+      if(tab==='radio')dom.playlistInfo.textContent=local('歌曲','Songs')+(radio.items.length?' · '+radio.items.length:'');
+      else if(tab==='results')dom.playlistInfo.textContent=state.searchKeyword?t('playlistInfoResults'):local('浏览分类','Browse categories');
       else if(tab==='favorites') dom.playlistInfo.textContent = t('playlistInfoFavorites');
       else {
         const pl=state.playlists.find(p=>p.id===dom.playlistSelect.value);
@@ -1941,9 +2117,12 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
       const activeTab=document.querySelector('.playlist-tab.active')?.dataset.tab||'results';
       document.body.dataset.view=activeTab;
       document.body.classList.toggle('searched',!!state.searchKeyword);
-      $('pageTitle').textContent=activeTab==='results'?'核动力驴':activeTab==='favorites'?local('我的收藏','Favorites'):local('我的歌单','Playlists');
+      $('pageTitle').textContent=activeTab==='radio'?(matchMedia('(max-width:760px)').matches?'核动力驴':local('为你推荐','For You')):activeTab==='results'?'核动力驴':activeTab==='favorites'?local('我的收藏','Favorites'):local('我的歌单','Playlists');
       let list=[];
-      if(activeTab==='results'){
+      if(activeTab==='radio'){
+        radioUI();list=radio.items;
+        dom.playlistSelectRow.style.display='none';
+      }else if(activeTab==='results'){
         list=getInterleavedSearchList();
         if(!list.length && state.searchResults.length){
           list=[...state.searchResults];
@@ -1966,6 +2145,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
       }
       updatePlaylistInfoLabel();
 
+      if(!list.length&&activeTab==='radio')return;
       if(!list.length){
         const empty=document.createElement('div');
         empty.className='empty';
@@ -2000,6 +2180,10 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
                  track.source==='qq'?'sourceQQ':
                  track.source==='joox'?'sourceJoox':'sourceKuwo';
         const txt=document.createElement('span'); txt.textContent=t(key);
+        if(activeTab==='radio'){
+          const reasons={fav:local('收藏','Saved'),heard:local('常听','Replay'),saved:local('歌单','Library'),artist:local('喜欢的歌手','Artist'),pop:local('流行','Pop')};
+          txt.textContent=(reasons[track.reason]||'')+' · '+t(key);
+        }
         sSpan.appendChild(dot);sSpan.appendChild(txt);
         sub.appendChild(aSpan);sub.appendChild(sSpan);
         meta.appendChild(title);meta.appendChild(sub);
@@ -2018,7 +2202,8 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
 
         pBtn.addEventListener('click',ev=>{
           ev.stopPropagation();
-          if(activeTab==='results'){
+          if(activeTab==='radio')playFromList('radio',idx);
+          else if(activeTab==='results'){
             const visible=getInterleavedSearchList();
             const i=visible.findIndex(x=>x.uid===track.uid);
             playFromList('results',i);
@@ -2174,7 +2359,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
       dom.searchBtn.onclick=()=>searchAllSources(true);
       dom.searchInput.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)searchAllSources(true)};
       document.querySelectorAll('.source-chip input').forEach(cb=>{
-        cb.addEventListener('change',()=>{state.enabledSources[cb.dataset.source]=cb.checked;});
+        cb.addEventListener('change',()=>{state.enabledSources[cb.dataset.source]=cb.checked;radio.dirty=true;save('sources',state.enabledSources);});
       });
 
       dom.limitSelect.addEventListener('change',()=>{
@@ -2203,6 +2388,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
       });
 
       dom.audio.addEventListener('timeupdate',()=>{
+        listenTick(dom.audio);
         const cur=dom.audio.currentTime||0, dur=dom.audio.duration||0;
         dom.currentTime.textContent=formatTime(cur);
         dom.totalTime.textContent=formatTime(dur||0);
@@ -2240,6 +2426,8 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
         tab.addEventListener('click',()=>{
           document.querySelectorAll('.playlist-tab').forEach(el=>el.classList.toggle('active',el===tab));
           dom.playlistMain.scrollTop=0;
+          if(tab.dataset.tab!=='radio')radio.pending=false;
+          if(tab.dataset.tab==='radio'&&!radio.busy&&(!radio.items.length||radio.mode==='known'||radio.dirty)){radio.dirty=false;recommend(radio.mode)}
           renderPlaylistList();
         });
       });
@@ -2316,6 +2504,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
     // ===================== 初始化 =====================
 
     const paths={
+      radio:'M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4',
       search:'M19 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0M17 16l5 6',
       heart:'M12 21S2 14.5 2 8.5C2 2.6 9 1 12 6c3-5 10-3.4 10 2.5C22 14.5 12 21 12 21Z',
       list:'M2 5h10M2 11h8M2 17h5M16 16V5l6-1v4l-6 1M16 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',
@@ -2402,14 +2591,20 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
       cover.onkeydown=e=>{if(e.key==='Enter')cover.click()};
       dom.playlistNameInput.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)createPlaylist()};
 
+      const prefs=read('sources',{});
+      document.querySelectorAll('.source-chip input').forEach(cb=>{
+        const key=cb.dataset.source;
+        if(typeof prefs[key]==='boolean')cb.checked=state.enabledSources[key]=prefs[key];
+      });
       setupEvents();
       styleControls();
-      document.querySelectorAll('.playlist-tab').forEach((el,i)=>el.insertAdjacentHTML('afterbegin',icon(['search','heart','list'][i])));
+      document.querySelectorAll('.playlist-tab').forEach((el,i)=>el.insertAdjacentHTML('afterbegin',icon(['radio','search','heart','list'][i])));
       setLanguage(state.language);
       renderPlaylistOptions();
       renderPlaylistList();
       setPlaymodeUI();
       dom.audio.volume=parseFloat(dom.volumeSlider.value);
+      initRadio();
     }
 
     document.addEventListener('DOMContentLoaded',init);
