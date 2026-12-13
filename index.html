@@ -2,1005 +2,63 @@
 <html lang="zh">
 <head>
   <meta charset="UTF-8" />
-  <title>皮卡丘的音乐站 - Pikachu Music</title>
+  <title>皮卡丘音乐 - Pikachu Music</title>
   <meta name="referrer" content="no-referrer" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <!-- 圆润可爱字体 -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600&family=Nunito:wght@400;600&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <style>
-    :root {
-      --bg-dark: #02030a;
-      --panel-glass: rgba(8, 10, 26, 0.26);
-      --panel-glass-soft: rgba(10, 14, 35, 0.26);
-      --accent: #f5c84c;
-      --accent-strong: #ffdd55;
-      --accent-pink: #ff7bb0;
-      --accent-blue: #4ac8ff;
-      --accent-green: #65f7c4;
-      --accent-red: #ff5c7a;
-      --text-main: #f5f6ff;
-      --text-sub: #a1a6d0;
-      --border-subtle: rgba(255, 255, 255, 0.12);
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      background: var(--bg-dark);
-      color: var(--text-main);
-      overflow: hidden; /* 页面整体不滚动 */
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-
-    /* 背景粒子画布 */
-    #bg-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
-      background:
-        radial-gradient(circle at 10% 0, #1b2340 0, transparent 55%),
-        radial-gradient(circle at 90% 100%, #211a38 0, transparent 60%),
-        #02030a;
-    }
-
-    /* 主容器：四周留白 */
-    .app {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      flex-direction: column;
-      height: calc(100vh - 104px);
-      margin: 44px 80px;
-      padding: 10px 12px;
-      gap: 10px;
-      border-radius: 24px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: radial-gradient(circle at 0 0, rgba(255,255,255,0.06), transparent 60%),
-                  radial-gradient(circle at 100% 100%, rgba(136,196,255,0.10), transparent 60%),
-                  rgba(0,0,0,0.45);
-      backdrop-filter: blur(14px);
-      box-shadow:
-        0 0 40px rgba(0,0,0,0.9),
-        0 0 120px rgba(136,196,255,0.35);
-    }
-    @media (max-width: 1280px) {
-      .app { margin: 32px 40px; height: calc(100vh - 70px); }
-    }
-    @media (max-width: 900px) {
-      .app { margin: 16px; height: calc(100vh - 32px); }
-    }
-
-    .ripple-target,
-    .btn,
-    .track-item,
-    .search-mini-item {
-      position: relative;
-      overflow: hidden;
-    }
-
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 16px;
-      border-radius: 18px;
-      background: linear-gradient(120deg, rgba(255,255,255,0.06), rgba(7,10,30,0.90));
-      border: 1px solid var(--border-subtle);
-      box-shadow: 0 10px 26px rgba(0,0,0,0.8);
-      min-height: 64px;
-      flex-shrink: 0;
-    }
-
-    .logo-area {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .pikachu-box {
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
-      padding: 4px;
-      background:
-        radial-gradient(circle at 30% 0, rgba(255,255,255,0.65), rgba(255,230,140,1)),
-        radial-gradient(circle at 70% 100%, rgba(255,150,200,0.9), rgba(255,220,130,0.9));
-      box-shadow:
-        0 0 18px rgba(255,215,130,1),
-        0 14px 28px rgba(0,0,0,0.95);
-      border: 2px solid rgba(255,238,190,1);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      animation: pika-float 2.4s ease-in-out infinite;
-    }
-    .pikachu-img {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      object-fit: cover;
-    }
-    @keyframes pika-float {
-      0%,100% { transform: translateY(0); }
-      50%     { transform: translateY(-5px); }
-    }
-
-    .title-text h1 {
-      margin: 0;
-      font-size: 18px;
-      letter-spacing: 1px;
-      text-shadow:
-        0 0 12px rgba(255,212,95,0.9),
-        0 0 26px rgba(255,176,117,0.7);
-    }
-    .title-text p {
-      margin: 2px 0 0;
-      font-size: 11px;
-      color: var(--text-sub);
-    }
-
-    .header-controls {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      font-size: 11px;
-      color: var(--text-sub);
-    }
-
-    .lang-toggle {
-      display: inline-flex;
-      border-radius: 999px;
-      padding: 2px;
-      border: 1px solid rgba(255,255,255,0.18);
-      background: rgba(0,0,0,0.4);
-    }
-    .lang-btn {
-      border: none;
-      background: transparent;
-      padding: 3px 10px;
-      border-radius: 999px;
-      color: var(--text-sub);
-      font-size: 11px;
-      cursor: pointer;
-    }
-    .lang-btn.active {
-      background: radial-gradient(circle at 30% 0, rgba(255,255,255,0.28), var(--accent));
-      color: #231b08;
-      font-weight: 600;
-      box-shadow: 0 0 8px rgba(245,200,76,0.8);
-    }
-
-    .shortcut-hint {
-      max-width: 260px;
-      text-align: right;
-    }
-
-    .shortcut-toggle-btn {
-      border: none;
-      border-radius: 999px;
-      width: 28px; height: 28px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(0,0,0,0.4);
-      color: var(--text-sub);
-      cursor: pointer;
-      box-shadow: 0 0 10px rgba(0,0,0,0.9);
-      font-size: 15px;
-    }
-
-    /* 布局修正：左右也参与分配宽度，不再挤出空白 */
-    .layout {
-      flex: 1;
-      display: grid;
-      grid-template-columns:
-        minmax(260px, 0.8fr)
-        minmax(360px, 1.58fr)
-        minmax(260px, 0.82fr);
-      gap: 10px;
-      min-height: 0;
-    }
-
-    .panel {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      padding: 10px;
-      border-radius: 18px;
-      background: var(--panel-glass-soft);
-      border: 1px solid var(--border-subtle);
-      backdrop-filter: blur(18px);
-      box-shadow: 0 14px 34px rgba(0,0,0,0.85);
-      z-index: 0;
-    }
-    .panel::before {
-      content: "";
-      position: absolute;
-      inset: -25%;
-      background: radial-gradient(circle at 0 0, rgba(255,255,255,0.08), transparent 60%);
-      opacity: .5;
-      pointer-events: none;
-      z-index: -1;
-    }
-
-    .panel-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-      position: relative;
-      z-index: 1;
-      flex-shrink: 0;
-    }
-    .panel-title {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .panel-title .icon { font-size: 16px; }
-    .chip {
-      font-size: 10px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(0,0,0,0.25);
-      color: var(--text-sub);
-      border: 1px solid rgba(255,255,255,0.12);
-    }
-
-    .btn {
-      border: none;
-      border-radius: 999px;
-      padding: 6px 13px;
-      background: radial-gradient(circle at 30% 0, rgba(255,255,255,0.2), var(--accent));
-      color: #231b08;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      box-shadow: 0 7px 16px rgba(245,200,76,0.75);
-      transition: transform .12s ease, box-shadow .12s ease;
-    }
-    .btn-secondary {
-      background: radial-gradient(circle at 30% 0, rgba(255,255,255,0.05), rgba(80,100,180,0.95));
-      color: var(--text-main);
-      box-shadow: 0 6px 14px rgba(0,0,0,0.8);
-    }
-    .btn-ghost {
-      background: transparent;
-      border: 1px solid rgba(255,255,255,0.22);
-      color: var(--text-sub);
-      box-shadow: none;
-    }
-    .btn:active {
-      transform: translateY(1px) scale(.97);
-      box-shadow: 0 4px 10px rgba(0,0,0,0.85);
-    }
-    .btn-icon {
-      width: 28px;
-      height: 28px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      font-size: 13px;
-      border-radius: 999px;
-    }
-
-    .input {
-      flex: 1;
-      padding: 7px 10px;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.18);
-      background: rgba(5,7,20,0.8);
-      color: var(--text-main);
-      font-size: 13px;
-      outline: none;
-    }
-    .input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px rgba(245,200,76,0.7);
-    }
-
-    /* 左侧搜索 */
-    .search-panel-content {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      min-height: 0;
-    }
-
-    .search-row {
-      display: flex;
-      align-items: center;
-      gap: 0;
-      padding: 2px 2px 2px 10px;
-      border-radius: 999px;
-      background:
-        radial-gradient(circle at 0 0, rgba(255,255,255,0.18), transparent 60%),
-        radial-gradient(circle at 100% 100%, rgba(104,174,255,0.25), transparent 60%),
-        rgba(4,6,20,0.98);
-      border: 1px solid rgba(255,255,255,0.25);
-      box-shadow: 0 10px 22px rgba(0,0,0,0.9);
-    }
-    .search-prefix {
-      font-size: 14px;
-      margin-right: 6px;
-      color: var(--accent-strong);
-      text-shadow: 0 0 8px rgba(245,200,76,0.9);
-    }
-    .search-row .input {
-      border: none;
-      background: transparent;
-      box-shadow: none;
-      padding-left: 0;
-    }
-    .search-row .btn {
-      margin-left: 4px;
-      border-radius: 999px;
-    }
-
-    .source-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      font-size: 11px;
-    }
-    .source-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 8px;
-      border-radius: 999px;
-      background: rgba(4,6,20,0.82);
-      border: 1px solid rgba(255,255,255,0.16);
-      cursor: pointer;
-      user-select: none;
-    }
-    .source-chip input {
-      margin: 0;
-      width: 12px;
-      height: 12px;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-    .source-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      display: inline-block;
-      box-shadow: 0 0 6px currentColor;
-    }
-    .source-dot.netease{ background:#ff6b6b; color:#ff6b6b;}
-    .source-dot.qq     { background:#4dd0e1; color:#4dd0e1;}
-    .source-dot.kuwo   { background:#ba68c8; color:#ba68c8;}
-    .source-dot.joox   { background:#65f7c4; color:#65f7c4;}
-
-    .limit-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      font-size: 11px;
-      color: var(--text-sub);
-    }
-    .limit-row select {
-      background: rgba(5,7,24,0.8);
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.18);
-      color: var(--text-main);
-      padding: 3px 8px;
-      font-size: 11px;
-      outline: none;
-    }
-
-    .search-stats {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--text-sub);
-    }
-
-    .search-results-mini {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      padding-right: 4px;
-      margin-top: 4px;
-    }
-
-    .search-mini-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 8px;
-      margin-bottom: 4px;
-      border-radius: 10px;
-      background: rgba(8,10,32,0.78);
-      border: 1px solid rgba(255,255,255,0.05);
-      font-size: 11px;
-      cursor: pointer;
-      transition: background .15s, transform .1s, box-shadow .1s;
-    }
-    .search-mini-item:hover {
-      background: rgba(26,32,80,0.9);
-      box-shadow: 0 8px 18px rgba(0,0,0,0.85);
-      transform: translateY(-1px);
-    }
-    .mini-meta-main {
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .mini-title {
-      font-size: 11px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .mini-artist {
-      font-size: 10px;
-      color: var(--text-sub);
-    }
-    .mini-right {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 2px;
-    }
-    .mini-badge {
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 999px;
-      background: rgba(0,0,0,0.4);
-      border: 1px solid rgba(255,255,255,0.18);
-    }
-    .mini-source {
-      display: flex;
-      align-items: center;
-      gap: 3px;
-      font-size: 9px;
-    }
-
-    /* 中间播放器 */
-    .player-panel {
-      background:
-        radial-gradient(circle at 50% -40%, rgba(255,218,120,0.20), transparent 60%),
-        var(--panel-glass);
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
-    .player-top {
-      display: flex;
-      gap: 10px;
-      position: relative;
-      z-index: 1;
-      min-height: 165px;
-      flex-shrink: 0;
-    }
-
-    .cover-wrapper {
-      width: 130px;
-      height: 130px;
-      border-radius: 18px;
-      overflow: hidden;
-      background: radial-gradient(circle at 30% 0, #34344b,#151628);
-      box-shadow:
-        0 14px 30px rgba(0,0,0,0.9),
-        0 0 18px rgba(245,200,76,0.75);
-      flex-shrink: 0;
-      position: relative;
-    }
-    .cover-wrapper img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: none;
-    }
-    .cover-placeholder {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      color: var(--text-sub);
-      font-size: 12px;
-    }
-    .cover-disc {
-      width: 70px; height: 70px;
-      border-radius: 50%;
-      border: 10px solid rgba(0,0,0,0.7);
-      background: radial-gradient(circle,#16141f 0,#000 45%,#222 70%,#000 100%);
-      position: relative;
-      animation: disc-spin 12s linear infinite;
-    }
-    .cover-disc::before {
-      content:"";
-      position:absolute;
-      inset:24%;
-      border-radius:50%;
-      background:radial-gradient(circle at 30% 0, var(--accent-pink), #b546b8,#5a2a7c);
-    }
-    .cover-disc::after {
-      content:"";
-      position:absolute;
-      inset:42%;
-      border-radius:50%;
-      background:#05050a;
-    }
-    @keyframes disc-spin { to { transform:rotate(360deg);} }
-
-    .player-main {
-      flex:1;
-      display:flex;
-      flex-direction:column;
-      gap:6px;
-    }
-    .track-title-row {
-      display:flex;
-      justify-content:space-between;
-      gap:6px;
-    }
-    .track-text { max-width:68%; }
-    .track-title {
-      font-size:18px;
-      font-weight:600;
-      max-height:48px;
-      overflow:hidden;
-    }
-    .track-artist {
-      font-size:12px;
-      color:var(--text-sub);
-      margin-top:2px;
-    }
-    .track-tags {
-      display:flex;
-      flex-wrap:wrap;
-      gap:4px;
-      margin-top:4px;
-      font-size:10px;
-    }
-    .source-pill {
-      padding:2px 8px;
-      border-radius:999px;
-      border:1px solid rgba(255,255,255,0.18);
-      display:inline-flex;
-      align-items:center;
-      gap:4px;
-      background:rgba(0,0,0,0.35);
-    }
-    .source-pill.source-netease{ color:#ff7b7b; background:rgba(255,107,107,0.12);}
-    .source-pill.source-qq     { color:#7ee5f0; background:rgba(77,208,225,0.12);}
-    .source-pill.source-kuwo   { color:#e2baff; background:rgba(186,104,200,0.12);}
-    .source-pill.source-joox   { color:#9dffd9; background:rgba(101,247,196,0.12);}
-
-    .lossless-pill {
-      padding:2px 8px;
-      border-radius:999px;
-      border:1px solid rgba(164,255,224,0.6);
-      color:var(--accent-green);
-      background:rgba(13,82,60,0.8);
-    }
-
-    .player-actions {
-      display:flex;
-      flex-direction:column;
-      align-items:flex-end;
-      gap:6px;
-      font-size:11px;
-    }
-    .player-btn-row { display:flex; gap:5px; }
-    .status-pill {
-      padding:2px 8px;
-      border-radius:999px;
-      border:1px solid rgba(255,255,255,0.18);
-      background:rgba(0,0,0,0.35);
-      color:var(--text-sub);
-      font-size:11px;
-    }
-
-    .player-controls {
-      margin-top:4px;
-      display:flex;
-      flex-direction:column;
-      gap:6px;
-    }
-    .progress-row {
-      display:flex;
-      align-items:center;
-      gap:6px;
-      font-size:11px;
-    }
-    .progress-time {
-      width:42px;
-      text-align:center;
-      color:var(--text-sub);
-    }
-    .progress-bar-wrapper {
-      flex:1;
-      height:6px;
-      border-radius:999px;
-      background:rgba(5,7,22,0.9);
-      position:relative;
-      cursor:pointer;
-      overflow:hidden;
-    }
-    .progress-bar {
-      position:absolute;
-      inset:0;
-      transform-origin:left center;
-      transform:scaleX(0);
-      background:linear-gradient(90deg, var(--accent-pink), var(--accent-strong), var(--accent-blue));
-    }
-    .progress-handle {
-      position:absolute;
-      top:50%;
-      width:10px; height:10px;
-      border-radius:50%;
-      background:#fffbe3;
-      border:2px solid #e6a52b;
-      transform:translate(-50%,-50%);
-      box-shadow:0 0 8px rgba(255,255,255,0.8);
-    }
-
-    .control-row {
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      font-size:12px;
-    }
-    .control-main {
-      display:flex;
-      align-items:center;
-      gap:6px;
-    }
-    .control-main .play-btn {
-      width:40px;
-      height:40px;
-      font-size:18px;
-    }
-    .control-secondary {
-      display:flex;
-      align-items:center;
-      gap:4px;
-      font-size:11px;
-    }
-    .volume-slider {
-      width:90px;
-      accent-color:var(--accent);
-    }
-
-    /* 歌词区域 */
-    .lyrics-container {
-      flex: 1;
-      min-height: 0;
-      margin-top: 6px;
-      padding: 10px 18px 8px;
-      border-radius: 16px;
-      background:
-        radial-gradient(circle at 50% 0, rgba(255,220,150,0.26), transparent 60%),
-        radial-gradient(circle at 10% 100%, rgba(107,150,255,0.26), transparent 60%),
-        rgba(4,6,20,0.72);
-      border:1px solid rgba(255,255,255,0.16);
-      overflow-y:auto;
-      overflow-x:hidden;
-      position:relative;
-      box-shadow:0 12px 32px rgba(0,0,0,0.9);
-    }
-    .lyrics-container::before,
-    .lyrics-container::after {
-      content:"";
-      position:absolute;
-      pointer-events:none;
-      mix-blend-mode:screen;
-    }
-    .lyrics-container::before {
-      inset:-25%;
-      background:conic-gradient(
-        from 0deg,
-        rgba(255,214,102,0.08),
-        rgba(255,214,102,0.38),
-        rgba(104,184,255,0.38),
-        rgba(186,132,255,0.40),
-        rgba(255,214,102,0.08)
-      );
-      opacity:0.46;
-      filter:blur(14px);
-      animation: lyricsGlow 16s linear infinite;
-    }
-    @keyframes lyricsGlow { to { transform:rotate(360deg);} }
-    .lyrics-container::after {
-      top:-40%;
-      left:-20%;
-      width:70%;
-      height:150%;
-      background:linear-gradient(
-        120deg,
-        rgba(255,248,170,0.0),
-        rgba(255,248,170,0.36),
-        rgba(161,233,255,0.0)
-      );
-      transform:translateX(-130%);
-      animation: lyricsSweep 7s linear infinite;
-      opacity:0.95;
-    }
-    @keyframes lyricsSweep {
-      0% { transform:translateX(-130%); }
-      50%{ transform:translateX(40%); }
-      100%{ transform:translateX(130%); }
-    }
-    .lyrics-container.alt-style::before {
-      background:conic-gradient(
-        from 0deg,
-        rgba(104,184,255,0.14),
-        rgba(186,132,255,0.40),
-        rgba(255,214,102,0.32),
-        rgba(104,184,255,0.46),
-        rgba(186,132,255,0.40)
-      );
-    }
-    .lyrics-inner {
-      position:relative;
-      z-index:1;
-      padding:2px 4px 10px;
-      text-align:center;
-      max-width:540px;
-      margin:0 auto;
-    }
-    .lyrics-title-line {
-      font-family: "Baloo 2","Nunito",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-      font-size:14px;
-      color:var(--text-sub);
-      margin-bottom:8px;
-      letter-spacing:0.05em;
-    }
-    .lyrics-line {
-      font-family: "Baloo 2","Nunito",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-      font-size:17px;
-      color:rgba(196,199,235,0.78);
-      margin:4px 0;
-      opacity:0.52;
-      transition:transform .25s ease, color .25s ease, text-shadow .25s ease, opacity .25s ease;
-      white-space:normal;
-      letter-spacing:0.04em;
-    }
-    .lyrics-line.active {
-      opacity:1;
-      transform:scale(1.14);
-      background:linear-gradient(120deg,#ffe6a7,#ff9bd4,#8fd5ff);
-      -webkit-background-clip:text;
-      background-clip:text;
-      color:transparent;
-      text-shadow:
-        0 0 10px rgba(255,255,255,0.7),
-        0 0 22px rgba(245,200,76,0.9),
-        0 0 30px rgba(106,207,255,1);
-    }
-    .lyrics-empty {
-      font-family: "Baloo 2","Nunito",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-      font-size:15px;
-      color:var(--text-sub);
-      margin-top:18px;
-      letter-spacing:0.03em;
-    }
-
-    /* 右侧播放列表面板 */
-    .playlist-panel {
-      background:
-        radial-gradient(circle at 100% -40%, rgba(120,195,255,0.22), transparent 60%),
-        var(--panel-glass);
-      display:flex;
-      flex-direction:column;
-      min-height:0;
-      z-index:1;
-    }
-
-    .playlist-tabs {
-      display:inline-flex;
-      border-radius:999px;
-      border:1px solid rgba(255,255,255,0.2);
-      padding:2px;
-      background:rgba(0,0,0,0.35);
-      font-size:11px;
-    }
-    .playlist-tab {
-      padding:3px 10px;
-      border-radius:999px;
-      cursor:pointer;
-      color:var(--text-sub);
-    }
-    .playlist-tab.active {
-      background:radial-gradient(circle at 30% 0, rgba(255,255,255,0.15), rgba(104,174,255,0.9));
-      color:#02040a;
-      font-weight:600;
-      box-shadow:0 0 8px rgba(104,174,255,0.7);
-    }
-
-    /* 让 playlist-main 内部滚动，顶部条 sticky 不再消失 */
-    .playlist-main {
-      flex:1;
-      min-height:0;
-      display:flex;
-      flex-direction:column;
-      position:relative;
-      z-index:1;
-      overflow-y:auto;
-      padding-right:4px;
-    }
-
-    .playlist-bar {
-      display:flex;
-      flex-direction:column;
-      align-items:stretch;
-      font-size:11px;
-      color:var(--text-sub);
-      gap:5px;
-      flex-shrink:0;
-      padding-bottom:5px;
-      margin-bottom:4px;
-      position:sticky;
-      top:0;
-      z-index:2;
-      background:
-        linear-gradient(180deg, rgba(7,10,30,0.98), rgba(7,10,30,0.85));
-      border-bottom:1px solid rgba(255,255,255,0.08);
-    }
-    .playlist-top-row {
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      gap:6px;
-    }
-    .playlist-info {
-      flex:1;
-      min-width:0;
-      white-space:nowrap;
-      overflow:hidden;
-      text-overflow:ellipsis;
-    }
-    .playlist-select-row {
-      display:flex;
-      flex-direction:column;
-      align-items:stretch;
-      gap:5px;
-    }
-    .playlist-select-tools,
-    .playlist-file-actions {
-      display:flex;
-      align-items:center;
-      gap:6px;
-      flex-wrap:wrap;
-    }
-    .playlist-select-tools select {
-      flex:1;
-      min-width:0;
-      background:rgba(5,7,24,0.8);
-      border-radius:999px;
-      border:1px solid rgba(255,255,255,0.2);
-      color:var(--text-main);
-      padding:3px 8px;
-      font-size:11px;
-      outline:none;
-    }
-    .playlist-file-actions .btn {
-      padding:4px 10px;
-      font-size:11px;
-    }
-
-    .playmode-row {
-      display:flex;
-      align-items:center;
-      gap:4px;
-      flex-shrink:0;
-    }
-    .playmode-btn {
-      border:none;
-      border-radius:999px;
-      width:24px; height:24px;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      font-size:12px;
-      background:rgba(0,0,0,0.35);
-      color:var(--text-sub);
-      cursor:pointer;
-      box-shadow:0 0 8px rgba(0,0,0,0.8);
-    }
-    .playmode-btn.active {
-      background:radial-gradient(circle at 30% 0, rgba(255,255,255,0.18), rgba(110,190,255,0.95));
-      color:#02030a;
-      box-shadow:0 0 10px rgba(110,190,255,0.95);
-    }
-
-    .playlist-list {
-      flex:0 0 auto;
-      position:relative;
-      z-index:1;
-    }
-
-    .track-item {
-      display:grid;
-      grid-template-columns:auto 1fr auto;
-      gap:6px;
-      align-items:center;
-      padding:6px 8px;
-      margin-bottom:4px;
-      border-radius:10px;
-      background:rgba(7,11,34,0.86);
-      border:1px solid rgba(255,255,255,0.06);
-      font-size:11px;
-      cursor:pointer;
-      transition:background .15s, transform .1s, box-shadow .1s;
-    }
-    .track-item:hover {
-      background:rgba(26,32,80,0.95);
-      transform:translateY(-1px);
-      box-shadow:0 8px 18px rgba(0,0,0,0.9);
-    }
-    .track-item.playing {
-      border-color:var(--accent);
-      box-shadow:0 0 14px rgba(245,200,76,0.9);
-    }
-    .track-index {
-      width:22px;
-      text-align:right;
-      color:var(--text-sub);
-    }
-    .track-meta-title {
-      font-size:12px;
-      white-space:nowrap;
-      overflow:hidden;
-      text-overflow:ellipsis;
-    }
-    .track-meta-sub {
-      display:flex;
-      justify-content:space-between;
-      gap:4px;
-      font-size:10px;
-      color:var(--text-sub);
-      margin-top:2px;
-    }
-    .track-actions {
-      display:flex;
-      gap:4px;
-      justify-content:flex-end;
-    }
-    .track-actions .btn-icon {
-      width:24px;
-      height:24px;
-      font-size:12px;
-    }
-    .btn-fav-active {
-      background:radial-gradient(circle at 30% 0, rgba(255,255,255,0.2), var(--accent-red));
-      color:#fff5f7;
-      box-shadow:0 0 12px rgba(255,92,122,0.95);
-    }
-
-    footer {
-      font-size:10px;
-      color:var(--text-sub);
-      text-align:right;
-      padding:0 4px 2px;
-      flex-shrink: 0;
-    }
-
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--text-main:#faf9f6;--text-sub:#aaaab3;--accent:#ffda56;--line:#ffffff13;--tile:#24252b;--accent-strong:var(--accent)}
+body{margin:0;background:#121317;color:var(--text-main);font:14px -apple-system,BlinkMacSystemFont,sans-serif}
+button,input,select{font:inherit;color:inherit;border:0;background:transparent;min-width:0}
+button,select,.playlist-tab,.source-chip,.track-item,.lyrics-line{cursor:pointer}
+button,.playlist-tab,select{border-radius:10px;padding:8px 11px;background:var(--tile);white-space:nowrap}
+button:hover,.track-item:hover,.playlist-tab:hover{background:#ffffff17}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent)}
+.app{max-width:1480px;margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:0 3vw 14px}
+header,.logo-area,.header-controls,.search-row,.source-row,.limit-row,.search-stats,.playlist-top-row,.playlist-tabs,.playlist-select-tools,.playlist-file-actions,.playmode-row,.track-actions,.track-meta-sub,.player-btn-row,.track-tags,.progress-row,.control-row,.control-main,.control-secondary,.track-title-row{display:flex;align-items:center;gap:9px}
+header,.playlist-top-row,.control-row,.track-title-row{justify-content:space-between}
+header{padding:16px 0}.pikachu-img{width:44px;height:44px;object-fit:contain}h1{font-size:19px;margin:0}
+.title-text p,.shortcut-hint,.search-panel .panel-header,.player-panel .panel-header,.playlist-panel .panel-title,.search-prefix,.search-results-mini,.lyrics-title-line,.cover-placeholder [data-i18n],#bg-canvas{display:none}
+.lang-toggle{display:flex}.lang-btn,.playmode-btn,.playlist-tab{background:none;color:var(--text-sub)}
+.active,.btn-fav-active{color:var(--accent)}.playmode-btn.active,.lang-btn.active{background:var(--tile)}
+.layout{display:grid;flex:1;min-height:0;grid-template-columns:minmax(0,1.22fr) minmax(340px,1fr);grid-template-rows:auto minmax(0,1fr);gap:14px 24px;grid-template-areas:"search player" "list player"}
+.search-panel{grid-area:search}.playlist-panel{grid-area:list}.player-panel{grid-area:player}
+.search-row{background:var(--tile);border-radius:14px;padding:5px 5px 5px 16px}.input{flex:1;font-size:16px;outline:none!important}.search-row:focus-within{box-shadow:0 0 0 1px var(--accent)}
+#search-btn,.play-btn,#playlist-confirm-btn{background:var(--accent);color:#191810;font-weight:600}#search-btn{padding:10px 22px}
+.source-row{margin:10px 0;gap:6px}.source-chip{display:flex;align-items:center;gap:5px;color:var(--text-sub);padding:6px 8px;border-radius:9px;font-size:13px}.source-chip:has(:checked){background:var(--tile);color:white}
+.source-chip input{accent-color:var(--accent);margin:0}.source-chip .source-dot{display:none}
+.limit-row,.search-stats,footer,.status-pill,.playlist-info,.progress-row,.track-meta-sub,.track-index,.track-artist,.track-tags,.lyrics-empty,.empty{color:var(--text-sub);font-size:13px}
+.limit-row{float:right;font-size:12px;gap:5px}.limit-row>*{padding:5px}.search-stats{min-height:30px}
+.playlist-panel,.playlist-main,.player-panel,.player-main,.player-controls{display:flex;flex-direction:column;min-height:0}
+.playlist-tabs{border-bottom:1px solid var(--line);gap:20px}.playlist-tab{border-radius:0;padding:10px 0;font-size:16px;font-weight:600;border-bottom:2px solid transparent}.playlist-tab.active{border-color:var(--accent)}
+.playlist-main{overflow:auto;overscroll-behavior:contain}.playlist-bar{position:sticky;top:0;background:#121317;z-index:2;padding:5px 0}.playlist-info{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.playlist-select-row{flex-direction:column;gap:7px;padding:5px 0}.playlist-select-tools select{flex:1}.playlist-file-actions button{font-size:13px}
+.track-item{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;padding:10px 7px;gap:6px;border-radius:12px}
+.track-meta-title,.track-meta-sub span:first-child,.track-title,.track-artist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-meta-title{font-size:15px;font-weight:500;margin-bottom:5px}.track-meta-sub span:last-child{flex:none;font-size:11px}
+.source-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;background:#af8cf5}.qq{background:#45d097}.netease{background:#ff6868}.kuwo{background:#ffbf49}
+.playing{background:#ffda5610}.playing .track-meta-title,.playing .track-index{color:var(--accent)}
+.btn-icon,.playmode-btn{font-family:Arial,sans-serif;font-size:17px;background:transparent;padding:0;width:36px;height:36px}.btn-icon:hover{background:var(--tile)}.track-actions{gap:1px}
+.player-panel{border-radius:24px;background:radial-gradient(ellipse at 50% 0,#51412b,transparent 65%),#1c1d22;border:1px solid var(--line);padding:clamp(14px,2vw,30px);overflow:hidden}
+.player-top,.player-main{display:contents}.cover-wrapper{width:min(30vh,72%,320px);aspect-ratio:1;margin:0 auto 20px;overflow:hidden;border-radius:18px;box-shadow:0 12px 35px #0004;position:relative}
+#cover-img,.cover-placeholder{width:100%;height:100%;object-fit:cover}#cover-img{display:none}.cover-placeholder{display:grid;place-items:center;justify-content:center;align-items:center;background:#ffda56}
+.cover-disc{width:min(24vh,19vw,248px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#272529 3%,#ffda56 3.5% 28%,transparent 28.5%),conic-gradient(#fff0,#fff3,#fff0,#fff0,#fff3,#fff0),repeating-radial-gradient(#222125 0 2px,#131318 3px 4px)}
+.track-text{min-width:0}.track-title{font-size:21px;font-weight:650}.track-artist{font-size:15px;margin:5px 0}.track-tags{font-size:11px}.status-pill{text-align:right;font-size:12px;white-space:nowrap}.player-btn-row{justify-content:end}
+.lyrics-container{flex:1;min-height:0;overflow:auto;position:relative;text-align:center;margin:12px 0;scrollbar-width:none;mask-image:linear-gradient(transparent,#000 13% 87%,transparent)}
+.lyrics-inner{padding:30px 0}.lyrics-line{padding:7px;color:#b4b2ac;font-size:16px;line-height:1.5}.lyrics-line.active{font-weight:600;color:var(--accent);font-size:18px}.alt-style .lyrics-line{font-size:21px;text-align:left}
+.player-controls{order:5;gap:12px;flex:none}.progress-row{font:12px ui-monospace,monospace}.progress-bar-wrapper{flex:1;position:relative;height:26px;cursor:pointer;touch-action:none}.progress-bar,.progress-bar-wrapper:before{content:"";position:absolute;inset:11px 0;height:4px;border-radius:4px;background:#ffffff28}.progress-bar{background:var(--accent);transform:scaleX(0);transform-origin:left}.progress-handle{position:absolute;top:7px;width:12px;height:12px;background:white;border-radius:50%;transform:translateX(-50%)}
+.control-main{gap:12px}.control-main .btn-icon{font-size:22px}.play-btn{border-radius:50%;width:54px;height:54px;font-size:20px}.volume-slider{width:9vw;max-width:135px;accent-color:var(--accent)}
+footer{text-align:center;padding-top:12px;font-size:11px}.empty{text-align:center;padding:8vh 0;line-height:2}.recent{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+@media(max-height:620px){header{padding:4px 0}.cover-wrapper{width:23vh;margin-bottom:9px}.cover-disc{width:19vh}.player-panel{padding:12px}footer{display:none}}
+@media(max-width:760px){
+.app{padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}header{padding:7px 0}h1{font-size:16px}.pikachu-img{width:34px;height:34px}footer,#shortcut-toggle-btn,.control-secondary,.track-tags,.limit-row span,.player-btn-row #download-btn,.status-pill{display:none}
+.layout{display:flex;flex-direction:column;gap:6px}.playlist-panel{flex:1}.source-row{margin:6px 0;justify-content:space-between;gap:1px}.source-chip{padding:7px 5px;font-size:12px}.playlist-tab{font-size:14px}.track-item{padding:6px 0;grid-template-columns:20px minmax(0,1fr) auto}
+.player-panel{order:3;margin:0 -14px;border-radius:18px 18px 0 0;padding:12px 16px 10px;flex:none;display:grid;grid-template-columns:50px 1fr;gap:7px 12px;background:#27262b}
+.cover-wrapper{width:50px;margin:0;border-radius:9px;cursor:pointer}.cover-disc{width:40px}.track-title-row{min-width:0}.track-title{font-size:16px}.track-artist{font-size:13px;margin-bottom:0}.player-controls{grid-column:1/-1;gap:0}.control-row,.control-main{justify-content:center}.control-main{gap:28px}.control-main .btn-icon{width:54px;height:48px}.play-btn{width:48px;height:48px}.lyrics-container{display:none}
+.expanded .player-panel{position:fixed;inset:0;display:flex;z-index:12;padding:calc(20px + env(safe-area-inset-top)) 22px calc(15px + env(safe-area-inset-bottom));background:linear-gradient(#433925,#191a20)}
+.expanded .cover-wrapper{width:25vh;align-self:center}.expanded .cover-disc{width:20vh}.expanded .lyrics-container,.expanded .status-pill,.expanded #download-btn{display:block}.expanded .track-title{font-size:21px}
+#toast{bottom:190px!important;width:max-content;max-width:90vw}
+}
     #toast {
       position:fixed;
       left:50%;
@@ -1021,69 +79,6 @@
     #toast.show {
       opacity:1;
       transform:translateX(-50%) translateY(-4px);
-    }
-
-    /* 柔和水波纹：双圈 */
-    .ripple-circle,
-    .ripple-circle-inner {
-      position:absolute;
-      border-radius:50%;
-      pointer-events:none;
-      transform:translate(-50%,-50%) scale(0);
-      opacity:0.9;
-      z-index:20;
-    }
-
-    .ripple-circle {
-      border:2px solid rgba(255,223,140,0.85);
-      box-shadow:0 0 14px rgba(255,223,140,0.9);
-      background:radial-gradient(circle, rgba(255,250,220,0.45), rgba(255,223,140,0.0));
-      animation:rippleOuter .75s cubic-bezier(0.22,0.61,0.36,1) forwards;
-    }
-    .ripple-circle-inner {
-      border:1px solid rgba(130,196,255,0.9);
-      box-shadow:0 0 16px rgba(130,196,255,0.9);
-      background:radial-gradient(circle, rgba(255,255,255,0.35), rgba(102,196,255,0.0));
-      animation:rippleInner .75s cubic-bezier(0.22,0.61,0.36,1) forwards;
-      z-index:19;
-    }
-    @keyframes rippleOuter {
-      to {
-        transform:translate(-50%,-50%) scale(2.4);
-        opacity:0;
-      }
-    }
-    @keyframes rippleInner {
-      to {
-        transform:translate(-50%,-50%) scale(1.7);
-        opacity:0;
-      }
-    }
-
-    /* 滚动条 */
-    .search-results-mini::-webkit-scrollbar,
-    .playlist-main::-webkit-scrollbar,
-    .lyrics-container::-webkit-scrollbar {
-      width:6px;
-    }
-    .search-results-mini::-webkit-scrollbar-track,
-    .playlist-main::-webkit-scrollbar-track,
-    .lyrics-container::-webkit-scrollbar-track {
-      background:rgba(4,6,22,0.65);
-      border-radius:999px;
-    }
-    .search-results-mini::-webkit-scrollbar-thumb,
-    .playlist-main::-webkit-scrollbar-thumb,
-    .lyrics-container::-webkit-scrollbar-thumb {
-      border-radius:999px;
-      background:linear-gradient(180deg, rgba(122,182,255,0.9), rgba(255,196,120,0.9));
-      box-shadow:0 0 8px rgba(130,190,255,0.9);
-    }
-    .search-results-mini,
-    .playlist-main,
-    .lyrics-container {
-      scrollbar-width:thin;
-      scrollbar-color:rgba(130,190,255,0.9) rgba(4,6,22,0.65);
     }
 
     /* 弹窗 */
@@ -1193,39 +188,16 @@
       background:rgba(0,0,0,0.3);
     }
 
-    @media (max-width:1080px){
-      .layout{
-        grid-template-columns:1.1fr 1.2fr;
-        grid-template-rows:minmax(260px,0.9fr) minmax(260px,1.1fr);
-        grid-template-areas:
-          "player player"
-          "search playlist";
-      }
-      .search-panel{grid-area:search;}
-      .player-panel{grid-area:player;}
-      .playlist-panel{grid-area:playlist;}
-    }
-    @media (max-width:860px){
-      header{
-        flex-direction:column;
-        align-items:flex-start;
-        gap:6px;
-      }
-      .header-controls{
-        width:100%;
-        justify-content:space-between;
-      }
-      .layout{
-        grid-template-columns:1fr;
-        grid-template-rows:auto auto auto;
-        grid-template-areas:
-          "player"
-          "search"
-          "playlist";
-      }
-    }
+@media(max-width:760px){
+.cover-wrapper:after{content:"⌃";position:absolute;bottom:0;right:0;background:#17181acc;color:#fff;padding:2px 5px;border-radius:6px}
+.expanded .cover-wrapper:after{content:"⌄";font-size:20px;padding:2px 10px}
+.playlist-tab{padding:12px 0}.playmode-btn{width:38px;height:38px;font-size:21px}.playlist-main{flex:1}
+.player-panel{grid-template-columns:50px minmax(0,1fr)}
+select,.modal input{font-size:16px}
+}
+@media(max-height:530px) and (max-width:760px){header,.search-stats,.limit-row{display:none}.player-panel{gap:0 10px}.expanded .cover-wrapper{width:16vh}.expanded .cover-disc{width:12vh}}
   </style>
-  <meta name="theme-color" content="#02030a" />
+  <meta name="theme-color" content="#121317" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -1235,7 +207,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
 </head>
 <body>
-  <canvas id="bg-canvas"></canvas>
+
 
   <div class="app">
     <header class="ripple-target">
@@ -1245,7 +217,7 @@
           <img src="pikachu.gif" alt="Pikachu" class="pikachu-img">
         </div>
         <div class="title-text">
-          <h1 data-i18n="appTitle">皮卡丘的音乐站</h1>
+          <h1 data-i18n="appTitle">皮卡丘音乐</h1>
           <p data-i18n="authorLabel">作者：Zhenchao Jin + GPT 5.1</p>
         </div>
       </div>
@@ -1257,7 +229,7 @@
         <div class="shortcut-hint" data-i18n="shortcutHint">
           快捷键：Space 播放/暂停 · ←/→ 跳转 · ↑/↓ 音量 · N/P 切歌 · F 收藏 · L 切换歌词效果
         </div>
-        <button id="shortcut-toggle-btn" class="shortcut-toggle-btn ripple-target" title="快捷键说明">⌨️</button>
+        <button id="shortcut-toggle-btn" class="shortcut-toggle-btn ripple-target" title="快捷键说明">⌨</button>
       </div>
     </header>
 
@@ -1316,12 +288,12 @@
             </button>
           </div>
 
-          <div class="search-stats">
-            <span id="search-status" data-i18n="searchStatusIdle">尚未搜索，试试输入“林俊杰”？</span>
+          <div class="search-stats" aria-live="polite">
+            <span id="search-status" data-i18n="searchStatusIdle">输入歌名或歌手</span>
             <span id="search-count">0</span>
           </div>
 
-          <div id="search-mini-list" class="search-results-mini"></div>
+
         </div>
       </section>
 
@@ -1336,7 +308,7 @@
         </div>
 
         <div class="player-top">
-          <div class="cover-wrapper">
+          <div class="cover-wrapper" title="展开或收起歌词">
             <img id="cover-img" src="" alt="cover" />
             <div class="cover-placeholder">
               <div class="cover-disc"></div>
@@ -1346,7 +318,7 @@
           <div class="player-main">
             <div class="track-title-row">
               <div class="track-text">
-                <div id="track-title" class="track-title">暂未选择歌曲</div>
+                <div id="track-title" class="track-title">选一首歌开始听</div>
                 <div id="track-artist" class="track-artist"></div>
                 <div class="track-tags">
                   <span id="track-source-pill" class="source-pill" style="display:none;"></span>
@@ -1373,12 +345,12 @@
               </div>
               <div class="control-row">
                 <div class="control-main">
-                  <button id="prev-btn" class="btn btn-secondary btn-icon ripple-target" title="上一首 (P)">⏮</button>
+                  <button id="prev-btn" class="btn btn-secondary btn-icon ripple-target" title="上一首 (P)">⏮︎</button>
                   <button id="play-btn" class="btn play-btn ripple-target" title="播放/暂停 (Space)">▶</button>
-                  <button id="next-btn" class="btn btn-secondary btn-icon ripple-target" title="下一首 (N)">⏭</button>
+                  <button id="next-btn" class="btn btn-secondary btn-icon ripple-target" title="下一首 (N)">⏭︎</button>
                 </div>
                 <div class="control-secondary">
-                  <span>🔊</span>
+                  <span>♪</span>
                   <input id="volume-slider" class="volume-slider" type="range" min="0" max="1" step="0.01" value="0.8" />
                 </div>
               </div>
@@ -1389,12 +361,12 @@
         <div class="lyrics-container">
           <div id="lyrics-inner" class="lyrics-inner">
             <div id="lyrics-empty" class="lyrics-empty" data-i18n="lyricsEmpty">
-              暂无歌词，试着播放一首支持歌词的歌曲。
+              暂无同步歌词
             </div>
           </div>
         </div>
 
-        <audio id="audio" preload="metadata"></audio>
+        <audio id="audio" playsinline preload="auto"></audio>
       </section>
 
       <!-- 右：播放列表 -->
@@ -1416,9 +388,9 @@
             <div class="playlist-top-row">
               <span id="playlist-info" class="playlist-info"></span>
               <div class="playmode-row">
-                <button class="playmode-btn active ripple-target" data-mode="list" title="列表循环">🔁</button>
-                <button class="playmode-btn ripple-target" data-mode="single" title="单曲循环">🔂</button>
-                <button class="playmode-btn ripple-target" data-mode="shuffle" title="随机播放">🔀</button>
+                <button class="playmode-btn active ripple-target" data-mode="list" title="列表循环">↻</button>
+                <button class="playmode-btn ripple-target" data-mode="single" title="单曲循环">↻¹</button>
+                <button class="playmode-btn ripple-target" data-mode="shuffle" title="随机播放">⤨</button>
               </div>
             </div>
             <div id="playlist-select-row" class="playlist-select-row" style="display:none;">
@@ -1441,7 +413,7 @@
     </main>
 
     <footer>
-      <span data-i18n="footerText">本站仅作为学习演示，音乐版权归各平台与原作者所有。</span>
+      <span data-i18n="footerText">MusicSquare · Zhenchao Jin  ·  音乐版权归各平台与原作者所有</span>
     </footer>
   </div>
 
@@ -1469,13 +441,13 @@
     <div class="modal ripple-target">
       <div class="modal-header">
         <div class="modal-title-wrap">
-          <div class="modal-title-icon">⌨️</div>
+          <div class="modal-title-icon">⌨</div>
           <span data-i18n="shortcutPanelTitle">快捷键说明</span>
         </div>
         <button id="shortcut-close" class="modal-close-btn">×</button>
       </div>
       <p class="modal-desc" data-i18n="shortcutPanelDesc">
-        使用键盘可以更加方便地控制皮卡丘的音乐站：
+        使用键盘可以更加方便地控制皮卡丘音乐：
       </p>
       <div class="shortcut-grid">
         <div class="shortcut-card">
@@ -1523,11 +495,11 @@
   (function(){
     const translations = {
       zh: {
-        appTitle:"皮卡丘的音乐站",
+        appTitle:"皮卡丘音乐",
         authorLabel:"作者：Zhenchao Jin + GPT 5.1",
         shortcutHint:"快捷键：Space 播放/暂停 · ←/→ 跳转 · ↑/↓ 音量 · N/P 切歌 · F 收藏 · L 切换歌词效果",
         shortcutPanelTitle:"快捷键说明",
-        shortcutPanelDesc:"使用键盘可以更加方便地控制皮卡丘的音乐站：",
+        shortcutPanelDesc:"使用键盘可以更加方便地控制皮卡丘音乐：",
         shortcutPlayPause:"播放 / 暂停",
         shortcutSeek:"快退 / 快进 5 秒",
         shortcutVolume:"音量加 / 减",
@@ -1543,7 +515,7 @@
         perSourceCount:"每个源加载",
         perSourceCountTail:"首结果",
         loadMore:"加载更多",
-        searchStatusIdle:"尚未搜索，试试输入“林俊杰”？",
+        searchStatusIdle:"输入歌名或歌手",
         searchStatusSearching:"正在搜索中…",
         searchStatusDone:"搜索完成。",
         searchStatusNoSource:"请至少选择一个音乐源。",
@@ -1554,7 +526,7 @@
         playerStatusLoading:"加载音源中…",
         playerStatusPlaying:"播放中",
         playerStatusPaused:"已暂停",
-        lyricsEmpty:"暂无歌词，试着播放一首支持歌词的歌曲。",
+        lyricsEmpty:"暂无同步歌词",
         playlistTitle:"播放列表",
         tabResults:"搜索结果",
         tabFavorites:"我的收藏",
@@ -1567,7 +539,7 @@
         exportPlaylist:"导出歌单",
         deletePlaylist:"删除歌单",
         removeFromPlaylist:"从歌单移除",
-        footerText:"本站仅作为学习演示，音乐版权归各平台与原作者所有。",
+        footerText:"MusicSquare · Zhenchao Jin  ·  音乐版权归各平台与原作者所有",
         toastAddedFavorite:"已添加到收藏",
         toastRemovedFavorite:"已从收藏移除",
         toastAddedToPlaylist:"已添加到歌单",
@@ -1713,7 +685,7 @@
     const LIBRARY_STORAGE_KEY = 'pikachu-music-library-v1';
 
     const dom = {};
-    let audioLevel = 0;
+
 
     function $(id){return document.getElementById(id);}
     function t(k){const lang=state.language;return (translations[lang]&&translations[lang][k])||translations.zh[k]||k;}
@@ -1761,6 +733,8 @@
       dom.searchInput.placeholder = lang==='zh'
         ? '输入歌名 / 歌手，回车搜索…'
         : 'Type song / artist, press Enter…';
+      if(state.currentTrack)dom.playerStatus.textContent=t(loading?'playerStatusLoading':dom.audio.paused?'playerStatusPaused':'playerStatusPlaying');
+      if(state.searchKeyword)dom.searchStatus.textContent=t(state.searchInProgress?'searchStatusSearching':'searchStatusDone');
       dom.playlistNameInput.placeholder = lang==='zh'
         ? '例如：通勤歌单 / 宝可梦歌单'
         : 'e.g. Commute mix / Pokemon list';
@@ -1997,7 +971,7 @@
 
     function renderPlaylistOptions(){
       if(!dom.playlistSelect) return;
-      const prev=dom.playlistSelect.value || state.playContext.playlistId;
+      const prev=dom.playlistSelect.value || state.selectedId;
       dom.playlistSelect.innerHTML='';
 
       if(!state.playlists.length){
@@ -2005,7 +979,7 @@
         opt.value='';
         opt.textContent=state.language==='zh'?'暂无歌单':'No playlist';
         dom.playlistSelect.appendChild(opt);
-        state.playContext.playlistId=null;
+        state.selectedId=null;
         return;
       }
 
@@ -2018,13 +992,13 @@
 
       const nextValue=state.playlists.some(pl=>pl.id===prev) ? prev : state.playlists[0].id;
       dom.playlistSelect.value=nextValue;
-      state.playContext.playlistId=nextValue;
+      state.selectedId=nextValue;
     }
 
     // ===================== 各平台搜索 =====================
 
     // 网易云搜索：qijieya meting search
-    async function searchNetease(kw, page, num){
+    async function searchNetease(kw, page, num, signal){
       const requestLimit=Math.max(1,page||1)*Math.max(1,num||10);
       const url=`https://api.qijieya.cn/meting/?type=search&id=${encodeURIComponent(kw)}&limit=${encodeURIComponent(requestLimit)}&server=netease`;
       let added=0;
@@ -2040,8 +1014,10 @@
       }
 
       try{
-        const res=await fetch(url);
+        const res=await fetch(url,{signal});
+        if(!res.ok)throw Error('HTTP '+res.status);
         const json=await res.json();
+        if(signal.aborted)throw Error('cancelled');
         if(!Array.isArray(json))return 0;
 
         json.forEach((it, idx)=>{
@@ -2074,12 +1050,12 @@
           added++;
         });
 
-      }catch(e){console.error('netease(qijieya meting)',e);}
+      }catch(e){throw e;}
       return added;
     }
 
     // QQ 搜索：使用 tang 的 QQ 音乐搜索 API（只拿列表，不拿 url）
-    async function searchQQ(kw, limit) {
+    async function searchQQ(kw, limit, signal) {
     // 新接口：返回直接是数组（或有些情况下可能包一层 data，下面做了兼容）
     const url =
         `https://tang.api.s01s.cn/music_open_api.php` +
@@ -2089,8 +1065,10 @@
     let added = 0;
 
     try {
-        const res = await fetch(url);
-        const json = await res.json();
+        const res = await fetch(url,{signal});
+        if(!res.ok)throw Error('HTTP '+res.status);
+        const json=await res.json();
+        if(signal.aborted)throw Error('cancelled');
 
         // 兼容：既支持直接数组，也支持 { data: [...] } 这种包装
         const data = Array.isArray(json) ? json : (Array.isArray(json?.data) ? json.data : []);
@@ -2154,20 +1132,22 @@
         added++;
         });
     } catch (e) {
-        console.error('qq search (tang)', e);
+        throw e;
     }
 
     return added;
     }
 
     // 酷我搜索：OIAPI
-    async function searchKuwo(kw, limit){
+    async function searchKuwo(kw, limit, signal){
       const url=`https://oiapi.net/api/Kuwo?msg=${encodeURIComponent(kw)}&page=1&limit=${encodeURIComponent(limit)}`;
       let added=0;
       try{
-        const res=await fetch(url);
+        const res=await fetch(url,{signal});
+        if(!res.ok)throw Error('HTTP '+res.status);
         const json=await res.json();
-        const data=Array.isArray(json?.data) ? json.data : [];
+        if(signal.aborted)throw Error('cancelled');
+        const data=Array.isArray(json?.data) ? json.data : (json?.data?.items || []);
         if(!data.length) return 0;
 
         data.forEach((it, idx)=>{
@@ -2202,7 +1182,7 @@
           added++;
         });
       }catch(e){
-        console.error('kuwo search (OIAPI)',e);
+        throw e;
       }
       return added;
     }
@@ -2211,12 +1191,14 @@
     const JOOX_BR = 4;
 
     // JOOX 搜索
-    async function searchJoox(kw, limit){
+    async function searchJoox(kw, limit, signal){
       const url=`https://apicx.asia/api/joox_music?msg=${encodeURIComponent(kw)}&token=${encodeURIComponent(JOOX_TOKEN)}&br=${encodeURIComponent(JOOX_BR)}`;
       let added=0;
       try{
-        const res=await fetch(url);
+        const res=await fetch(url,{signal});
+        if(!res.ok)throw Error('HTTP '+res.status);
         const json=await res.json();
+        if(signal.aborted)throw Error('cancelled');
         const songs=json && json.code===200 && json.data && Array.isArray(json.data.songs) ? json.data.songs : [];
         songs.slice(0, limit || songs.length).forEach((it, idx)=>{
           const songMid=it.songmid || '';
@@ -2251,60 +1233,68 @@
           added++;
         });
       }catch(e){
-        console.error('joox search',e);
+        throw e;
       }
       return added;
     }
 
     // ===================== 聚合搜索 =====================
 
+    let searchRun=0, searchAbort;
+    const local=(zh,en)=>state.language==='zh'?zh:en;
+    function save(key,value){try{localStorage.setItem('pm-'+key,JSON.stringify(value))}catch{}}
+    function read(key,fallback){try{return JSON.parse(localStorage.getItem('pm-'+key))??fallback}catch{return fallback}}
     async function searchAllSources(reset){
-      if(!state.searchKeyword){showToast(t('toastNeedKeyword'));return;}
       const enabled=Object.keys(state.enabledSources).filter(k=>state.enabledSources[k]);
-      if(!enabled.length){showToast(t('searchStatusNoSource'));return;}
+      const kw=reset?dom.searchInput.value.trim():state.searchKeyword;
+      if(!kw)return showToast(t('toastNeedKeyword'));
+      if(!enabled.length)return showToast(t('searchStatusNoSource'));
+      searchAbort?.abort();
+      const run=++searchRun, controller=searchAbort=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),9000);
       state.searchInProgress=true;
+      dom.loadMoreBtn.disabled=true;
       dom.searchStatus.textContent=t('searchStatusSearching');
-
       if(reset){
-        Object.keys(state.perSourceCurrentLimit)
-          .forEach(k=>state.perSourceCurrentLimit[k]=state.perSourceLimit);
-        Object.keys(state.perSourcePage).forEach(k=>state.perSourcePage[k]=1);
-
+        state.searchKeyword=kw;
+        save('recent',[kw,...read('recent',[]).filter(x=>x!==kw)].slice(0,6));
+        for(const k of Object.keys(state.perSourcePage)){
+          state.perSourcePage[k]=1;
+          state.perSourceCurrentLimit[k]=state.perSourceLimit;
+        }
         state.searchResults=[];
         state.trackMap.clear();
         state.noMoreResults=false;
+        document.querySelector('[data-tab="results"]').click();
+        dom.searchInput.blur();
+        dom.searchCount.textContent='';
       }
-
-      const kw=state.searchKeyword;
-      const tasks=[];
-      for(const s of enabled){
-        const limit=state.perSourceCurrentLimit[s]||state.perSourceLimit;
-        if(s==='netease')tasks.push(searchNetease(kw, state.perSourcePage.netease || 1, state.perSourceLimit));
-        if(s==='qq')tasks.push(searchQQ(kw,limit));
-        if(s==='kuwo')tasks.push(searchKuwo(kw,limit));
-        if(s==='joox')tasks.push(searchJoox(kw,limit));
-      }
-      let added=0;
-      try{
-        const res=await Promise.all(tasks);
-        added=res.reduce((a,b)=>a+(b||0),0);
-      }catch(e){
-        console.error(e);
-        showToast(t('toastSearchError'));
-      }
-
+      const start=state.searchResults.length;
+      const handlers={netease:searchNetease,qq:searchQQ,kuwo:searchKuwo,joox:searchJoox};
+      let failed=0;
+      await Promise.all(enabled.map(async source=>{
+        const n=state.perSourceCurrentLimit[source];
+        const args=source==='netease'?[kw,state.perSourcePage[source],state.perSourceLimit]:[kw,n];
+        try{await handlers[source](...args,controller.signal)}catch{failed++}
+        if(run!==searchRun)return;
+        if(state.queueResults===state.searchResults){
+          const known=new Set(queue.map(track=>track.uid));
+          const previousSize=queue.length;
+          queue.push(...getInterleavedSearchList().filter(track=>!known.has(track.uid)));
+          if(previousSize!==queue.length&&state.playContext.index===previousSize-1)planNext();
+        }
+        dom.searchCount.textContent=state.searchResults.length;
+        if(document.querySelector('[data-tab="results"].active'))renderPlaylistList();
+      }));
+      clearTimeout(timer);
+      if(run!==searchRun)return;
       state.searchInProgress=false;
-      dom.searchStatus.textContent=t('searchStatusDone');
-      dom.searchCount.textContent=state.searchResults.length.toString();
-      renderMiniSearchList();
-      renderPlaylistList();
-      if(!state.currentTrack && state.searchResults.length){
-        playFromList('results',0);
-      }
-      if(!reset){
-        if(added===0){state.noMoreResults=true;showToast(t('toastNoMore'));}
-        else state.noMoreResults=false;
-      }
+      state.noMoreResults=!failed && state.searchResults.length===start;
+      dom.loadMoreBtn.disabled=state.noMoreResults;
+      dom.searchStatus.textContent=failed===enabled.length?local('连接失败，请重试','Offline · Retry'):
+        failed?local('部分来源超时或不可用','Some sources unavailable'):
+        state.noMoreResults?local('没有更多结果','No more results'):t('searchStatusDone');
+      if(!state.searchResults.length)renderPlaylistList();
     }
 
     // ===================== 各平台详情 =====================
@@ -2326,9 +1316,13 @@
         track.qualityLabel=q.label;
       }
 
+      track.detailsLoaded=true;
+    }
+    async function getLyrics(track,run){
       if(!track.lrc && track.lrcUrl){
         try{
-          const lr=await fetch(track.lrcUrl);
+          const lr=await fetch(track.lrcUrl,{signal:AbortSignal.timeout(9000)});
+          if(run!==playRun)return;
           const contentType=(lr.headers.get('content-type')||'').toLowerCase();
           if(contentType.includes('json')){
             const lj=await lr.json();
@@ -2349,7 +1343,7 @@
         }
       }
 
-      track.detailsLoaded=true;
+      if(run===playRun&&track.lrc){state.lyricLines=parseLRC(track.lrc);renderLyrics();updateLyricsHighlight(dom.audio.currentTime)}
     }
 
     // QQ 详情：根据搜索时的关键词 + song_mid(mid) 拿 url + lrc（tang API）
@@ -2373,12 +1367,16 @@
 
     // 选择一个“最好”的播放链接（你也可以按需改优先级）
     function pickBestPlayUrl(d) {
+        if(matchMedia('(max-width:760px)').matches){
+          if(d.song_play_url_hq)return {url:d.song_play_url_hq,tag:'hq',label:'HQ'};
+          if(d.song_play_url_standard)return {url:d.song_play_url_standard,tag:'standard',label:'STD'};
+        }
         // lossless
         if (d.song_play_url_sq) return { url: d.song_play_url_sq, tag: 'lossless', label: 'LOSSLESS', text: `SQ ${d.kbps_sq || ''}`.trim() };
         if (d.song_play_url_pq) return { url: d.song_play_url_pq, tag: 'lossless', label: 'LOSSLESS', text: `PQ ${d.kbps_pq || ''}`.trim() };
 
         // other variants
-        if (d.song_play_url_accom) return { url: d.song_play_url_accom, tag: 'hq', label: 'HQ', text: `ACCOM ${d.kbps_accom || ''}`.trim() };
+
         if (d.song_play_url_hq) return { url: d.song_play_url_hq, tag: 'hq', label: 'HQ', text: `HQ ${d.kbps_hq || ''}`.trim() };
 
         if (d.song_play_url_standard) return { url: d.song_play_url_standard, tag: 'standard', label: 'STD', text: `STD ${d.kbps_standard || ''}`.trim() };
@@ -2391,7 +1389,7 @@
     }
 
     try {
-        const res = await fetch(url);
+        const res = await fetch(url,{signal:AbortSignal.timeout(10000)});
         const d = await res.json();
 
         // 基本校验：必须是对象且有 song_mid
@@ -2443,7 +1441,7 @@
     async function fetchKuwoDetails(track){
       const n=track.displayIndex || 1;
       const api=`https://oiapi.net/api/Kuwo?msg=${encodeURIComponent(track.keyword)}&n=${encodeURIComponent(n)}&br=1`;
-      const res=await fetch(api);
+      const res=await fetch(api,{signal:AbortSignal.timeout(10000)});
       const j=await res.json();
       if(!j || !j.data || Array.isArray(j.data)) throw new Error('kuwo OIAPI detail failed');
 
@@ -2475,7 +1473,7 @@
     async function fetchJooxDetails(track){
       const n=track.jooxIndex || track.displayIndex || 1;
       const url=`https://apicx.asia/api/joox_music?msg=${encodeURIComponent(track.keyword)}&n=${encodeURIComponent(n)}&token=${encodeURIComponent(JOOX_TOKEN)}&br=${encodeURIComponent(JOOX_BR)}`;
-      const res=await fetch(url);
+      const res=await fetch(url,{signal:AbortSignal.timeout(10000)});
       const j=await res.json();
       if(!j || j.code!==200 || !j.data) throw new Error('joox detail failed');
 
@@ -2556,7 +1554,6 @@
 
     async function ensureTrackDetails(track){
       if(track.detailsLoaded && track.audioUrl && (track.lrc || !track.lrcUrl)) return;
-      dom.playerStatus.textContent=t('playerStatusLoading');
       if(track.source==='netease') await fetchNeteaseDetails(track);
       else if(track.source==='kuwo') await fetchKuwoDetails(track);
       else if(track.source==='joox') await fetchJooxDetails(track);
@@ -2566,7 +1563,7 @@
     // ===================== 歌词处理 =====================
 
     function parseLRC(txt){
-      if(!txt)return[];
+      if(typeof txt!=='string')return[];
       const lines=txt.split(/\r?\n/);
       const reg=/\[(\d{1,2}):(\d{1,2})(?:\.(\d{1,3}))?\]/;
       const out=[];
@@ -2608,6 +1605,7 @@
         const div=document.createElement('div');
         div.className='lyrics-line';
         div.dataset.index=i;
+        div.onclick=()=>{if(Number.isFinite(dom.audio.duration))dom.audio.currentTime=ln.time};
         div.textContent=ln.text;
         wrap.appendChild(div);
       });
@@ -2647,8 +1645,117 @@
       dom.favBtn.classList.toggle('btn-fav-active',active);
     }
 
-    async function playTrack(track,context){
+    let playRun=0,queue=[],planned=null,deadline,loading=false,skips=0;
+    const requests=new WeakMap();
+    function prepare(track){
+      if(track.source==='netease' && !track.lrcUrl && track.songid){
+        track.lrcUrl='https://api.qijieya.cn/meting/?server=netease&type=lrc&id='+encodeURIComponent(track.songid);
+      }
+      if(track.audioUrl && (!track.resolvedAt||Date.now()-track.resolvedAt<600000))return;
+      if(requests.has(track))return requests.get(track);
+      track.audioUrl=null;
+      track.detailsLoaded=false;
+      const pending=ensureTrackDetails(track).then(()=>{
+        if(track.audioUrl)track.resolvedAt=Date.now();
+      }).finally(()=>requests.delete(track));
+      requests.set(track,pending);
+      return pending;
+    }
+    function nextIndex(direction){
+      const i=state.playContext.index,n=queue.length;
+      if(state.playMode==='shuffle'&&n>1)return (i+1+Math.floor(Math.random()*(n-1)))%n;
+      return (i+(direction==='prev'?-1:1)+n)%n;
+    }
+    function planNext(){
+      planned=null;
+      if(!queue.length||state.playMode==='single')return;
+      planned=nextIndex('next');
+      prepare(queue[planned])?.catch(()=>{});
+    }
+    function playNext(direction,automatic=false){
+      if(!queue.length)return;
+      const i=direction==='next'&&planned!==null?planned:nextIndex(direction);
+      playTrack(queue[i],{...state.playContext,index:i},automatic);
+    }
+    function failedPlayback(run){
+      if(run!==playRun)return;
+      ++playRun;
+      clearTimeout(deadline);
+      loading=false;
+      const track=state.currentTrack;
+      track.audioUrl=null;
+      track.detailsLoaded=false;
+      dom.audio.pause();
+      state.isPlaying=false;
+      dom.playBtn.textContent='▶';
+      if(state.playMode!=='single'&&++skips<Math.min(4,queue.length)){
+        showToast(local('音源不可用，已跳过','Unavailable · Skipped'));
+        playNext('next',true);
+      }else{
+        dom.playerStatus.textContent=local('播放失败','Unavailable');
+        showToast(local('暂时无法播放，点播放重试','Press play to retry'));
+      }
+    }
+    function syncMedia(){
+      const tr=state.currentTrack,session=navigator.mediaSession;
+      if(!session||!tr)return;
+      try{session.metadata=new MediaMetadata({title:tr.title,artist:tr.artist,album:tr.album||'MusicSquare',artwork:tr.cover?[{src:tr.cover}]:[]})}catch{}
+    }
+    function mediaControls(){
+      const a=dom.audio,session=navigator.mediaSession;
+      // Recover a missed ended event on return from a suspended web app.
+      document.addEventListener('visibilitychange',()=>{
+        if(!document.hidden&&a.ended&&!loading&&state.currentTrack&&state.playMode!=='single')playNext('next',true);
+      });
+      const seek=s=>{if(Number.isFinite(a.duration))a.currentTime=Math.min(a.duration,Math.max(0,s))};
+      if(session){
+        const actions={play:()=>{if(a.paused&&!loading)togglePlayPause()},pause:()=>{if(loading||!a.paused)togglePlayPause()},
+          nexttrack:()=>playNext('next'),previoustrack:()=>playNext('prev'),
+          seekto:e=>seek(e.seekTime),seekforward:e=>seek(a.currentTime+(e.seekOffset||10)),
+          seekbackward:e=>seek(a.currentTime-(e.seekOffset||10))};
+        for(const [key,fn] of Object.entries(actions))try{session.setActionHandler(key,fn)}catch{}
+      }
+      a.addEventListener('playing',()=>{
+        if(a.paused)return;
+        clearTimeout(deadline);
+        skips=0;loading=false;
+        if(planned===null)planNext();
+        if(session)session.playbackState='playing';
+        dom.playerStatus.textContent=t('playerStatusPlaying');
+      });
+      a.addEventListener('waiting',()=>{
+        if(!a.paused&&!a.ended){const run=playRun;clearTimeout(deadline);deadline=setTimeout(()=>failedPlayback(run),18000)}
+      });
+      a.addEventListener('error',()=>{if(a.error&&a.hasAttribute('src'))failedPlayback(playRun)});
+      a.addEventListener('pause',()=>{
+        if(a.paused&&!loading&&!a.ended){clearTimeout(deadline);if(session)session.playbackState='paused'}
+      });
+      a.addEventListener('ended',()=>{
+        if(!a.ended||loading)return;
+        if(state.playMode==='single'){a.currentTime=0;const run=playRun;a.play().catch(()=>failedPlayback(run))}
+        else playNext('next',true);
+      });
+    }
+
+    async function playTrack(track,context,automatic=false){
       if(!track)return;
+      const run=++playRun,a=dom.audio;
+      clearTimeout(deadline);
+      if(!automatic)skips=0;
+      planned=null;
+      loading=true;
+      // Reuse the unlocked media element. On natural end, switch a ready
+      // source synchronously without first unloading the audio session.
+      if(!automatic||!a.ended||!track.audioUrl){
+        a.pause();
+        a.removeAttribute('src');
+        a.load();
+      }
+      dom.progressBar.style.transform='scaleX(0)';
+      dom.progressHandle.style.left='0';
+      dom.currentTime.textContent=dom.totalTime.textContent='00:00';
+      deadline=setTimeout(()=>failedPlayback(run),16000);
+
       state.currentTrack=track;
       state.playContext=context||state.playContext;
 
@@ -2695,42 +1802,29 @@
       renderLyrics();
       updateMainFavButton();
 
+
+      dom.playBtn.textContent='⏸';
+      document.querySelectorAll('.track-item').forEach(row=>row.classList.toggle('playing',row.dataset.uid===track.uid));
       try{
-        await ensureTrackDetails(track);
+        const pending=prepare(track);
+        if(pending)await pending;
+        if(run!==playRun)return;
+        if(!track.audioUrl)throw Error('No audio');
+        a.src=track.audioUrl;
+        const start=a.play();
+        syncMedia();
         applyUI();
-        state.lyricLines = track.lrc ? parseLRC(track.lrc) : [];
-        renderLyrics();
-        if(!track.audioUrl){showToast(t('toastPlayError'));dom.playerStatus.textContent=t('playerStatusIdle');return;}
-        dom.audio.src=track.audioUrl;
-        await dom.audio.play();
-        state.isPlaying=true;
-        dom.playBtn.textContent='⏸';
-        dom.playerStatus.textContent=t('playerStatusPlaying');
+        if(track.lrc){state.lyricLines=parseLRC(track.lrc);renderLyrics()}
+        else if(track.lrcUrl)getLyrics(track,run);
+        await start;
       }catch(e){
-        console.error(e);
-        showToast(t('toastPlayError'));
-        dom.playerStatus.textContent=t('playerStatusIdle');
+        if(run!==playRun)return;
+        if(e.name==='NotAllowedError'){
+          clearTimeout(deadline);loading=false;dom.playBtn.textContent='▶';
+          dom.playerStatus.textContent=t('playerStatusPaused');
+          showToast(local('请点播放继续','Tap play to continue'));
+        }else failedPlayback(run);
       }
-
-      renderMiniSearchList();
-      renderPlaylistList();
-    }
-
-    function getActiveList(){
-      const tp=state.playContext.type;
-      if(tp==='results'){
-        let list=getInterleavedSearchList();
-        if(!list.length && state.searchResults.length){
-          list=[...state.searchResults];
-        }
-        return list;
-      }
-      if(tp==='favorites')return state.favorites;
-      if(tp==='playlist'){
-        const pl=state.playlists.find(p=>p.id===state.playContext.playlistId);
-        return pl?pl.tracks:[];
-      }
-      return getInterleavedSearchList();
     }
 
     function playFromList(type,index,plId){
@@ -2747,38 +1841,27 @@
       }
       if(index<0)index=list.length-1;
       if(index>=list.length)index=0;
+      queue=list.slice();
+      state.queueResults=type==='results'?state.searchResults:null;
       state.playContext={type,index,playlistId:plId||null};
       playTrack(list[index],state.playContext);
     }
 
-    function playNext(direction){
-      const list=getActiveList(); if(!list.length)return;
-      let idx=state.playContext.index ?? -1;
-      if(idx<0||idx>=list.length)idx=0;
-
-      if(state.playMode==='single'){
-        dom.audio.currentTime=0;
-        dom.audio.play().catch(()=>{});
+    function togglePlayPause(){
+      const a=dom.audio;
+      if(loading){
+        ++playRun;clearTimeout(deadline);loading=false;
+        a.pause();dom.playBtn.textContent='▶';dom.playerStatus.textContent=t('playerStatusPaused');
         return;
       }
-      if(state.playMode==='shuffle'){
-        if(list.length===1){
-          idx=0;
-        }else{
-          let newIdx;
-          do{ newIdx=Math.floor(Math.random()*list.length); }while(newIdx===idx);
-          idx=newIdx;
-        }
-      }else{
-        idx = (idx + (direction==='prev'?-1:1) + list.length) % list.length;
+      if(!state.currentTrack){
+        const tab=document.querySelector('.playlist-tab.active').dataset.tab;
+        return playFromList(tab==='playlists'?'playlist':tab,0,dom.playlistSelect.value);
       }
-      playFromList(state.playContext.type,idx,state.playContext.playlistId);
-    }
-
-    function togglePlayPause(){
-      if(!dom.audio.src)return;
-      if(state.isPlaying)dom.audio.pause();
-      else dom.audio.play().catch(e=>console.error(e));
+      if(a.ended&&state.playMode!=='single')return playNext('next');
+      if(!a.src||a.error||!state.currentTrack.audioUrl)return playTrack(state.currentTrack,state.playContext);
+      if(!a.paused)a.pause();
+      else {const run=playRun;a.play().catch(()=>failedPlayback(run))}
     }
 
     function toggleFavoriteCurrent(){
@@ -2823,10 +1906,7 @@
 
       state.playlists.splice(idx,1);
       const next=state.playlists[Math.min(idx,state.playlists.length-1)]||state.playlists[0]||null;
-      state.playContext.playlistId=next?next.id:null;
-      if(state.playContext.type==='playlist' && !next){
-        state.playContext.index=-1;
-      }
+      state.selectedId=next?next.id:null;
       renderPlaylistOptions();
       if(next)dom.playlistSelect.value=next.id;
       saveLibraryToStorage();
@@ -2842,61 +1922,13 @@
       if(idx<0)return;
       if(!window.confirm(t('confirmRemoveTrack')))return;
 
-      const removed=pl.tracks.splice(idx,1)[0];
-      if(state.playContext.type==='playlist' && state.playContext.playlistId===plId){
-        if(state.currentTrack && removed && state.currentTrack.uid===removed.uid){
-          state.playContext.index=pl.tracks.length ? Math.min(idx,pl.tracks.length-1) : -1;
-        }else if(idx<state.playContext.index){
-          state.playContext.index-=1;
-        }else if(state.playContext.index>=pl.tracks.length){
-          state.playContext.index=pl.tracks.length-1;
-        }
-      }
+      pl.tracks.splice(idx,1);
       saveLibraryToStorage();
       renderPlaylistList();
       showToast(t('toastTrackRemovedFromPlaylist'));
     }
 
     // ===================== 搜索结果 / 播放列表渲染 =====================
-
-    function renderMiniSearchList(){
-      const wrap=dom.searchMiniList;
-      wrap.innerHTML='';
-      const out=getInterleavedSearchList();
-      out.forEach((track,i)=>{
-        const item=document.createElement('div');
-        item.className='search-mini-item ripple-target';
-        const meta=document.createElement('div');
-        meta.className='mini-meta-main';
-        const tt=document.createElement('div');
-        tt.className='mini-title'; tt.textContent=track.title||'Unknown';
-        const ar=document.createElement('div');
-        ar.className='mini-artist'; ar.textContent=track.artist||'';
-        meta.appendChild(tt);meta.appendChild(ar);
-        const right=document.createElement('div');
-        right.className='mini-right';
-        const badge=document.createElement('div');
-        badge.className='mini-badge'; badge.textContent='#'+(i+1);
-        const src=document.createElement('div');
-        src.className='mini-source';
-        const dot=document.createElement('span');
-        dot.className='source-dot '+track.source;
-        const key=track.source==='netease'?'sourceNetease':
-                 track.source==='qq'?'sourceQQ':
-                 track.source==='joox'?'sourceJoox':'sourceKuwo';
-        const txt=document.createElement('span');
-        txt.textContent=t(key);
-        src.appendChild(dot);src.appendChild(txt);
-        right.appendChild(badge);right.appendChild(src);
-        item.appendChild(meta);item.appendChild(right);
-        item.addEventListener('click',()=>{
-          const visible=getInterleavedSearchList();
-          const idx=visible.findIndex(x=>x.uid===track.uid);
-          playFromList('results',idx);
-        });
-        wrap.appendChild(item);
-      });
-    }
 
     function updatePlaylistInfoLabel(){
       const tab=document.querySelector('.playlist-tab.active')?.dataset.tab||'results';
@@ -2932,14 +1964,29 @@
         }
         const pl=state.playlists.find(p=>p.id===dom.playlistSelect.value)||state.playlists[0];
         dom.playlistSelect.value=pl.id;
-        state.playContext.playlistId=pl.id;
+        state.selectedId=pl.id;
         list=pl.tracks;
       }
       updatePlaylistInfoLabel();
 
+      if(!list.length){
+        const empty=document.createElement('div');
+        empty.className='empty';
+        empty.textContent=activeTab==='results'?(state.searchKeyword?(state.searchInProgress?t('searchStatusSearching'):local('试试其他关键词或音乐源','Try another source')):local('搜索歌曲，点选播放','Search and tap to play')):local('还没有歌曲','No songs yet');
+        if(activeTab==='results'&&!state.searchKeyword){
+          const row=document.createElement('div');row.className='recent';
+          for(const kw of read('recent',[])){
+            const b=document.createElement('button');b.textContent=kw;b.onclick=()=>{dom.searchInput.value=kw;searchAllSources(true)};row.append(b);
+          }
+          if(row.children.length){const clear=document.createElement('button');clear.textContent=local('清空记录','Clear');clear.onclick=()=>{save('recent',[]);renderPlaylistList()};row.append(clear)}
+          empty.append(row);
+        }
+        wrap.append(empty);
+      }
       list.forEach((track,idx)=>{
         const item=document.createElement('div');
         item.className='track-item ripple-target';
+        item.dataset.uid=track.uid;
         if(state.currentTrack && state.currentTrack.uid===track.uid) item.classList.add('playing');
 
         const index=document.createElement('div');
@@ -3032,7 +2079,7 @@
       const id='pl-'+Date.now()+'-'+Math.random().toString(16).slice(2);
       const pl={id,name,tracks:[]};
       state.playlists.push(pl);
-      state.playContext.playlistId=pl.id;
+      state.selectedId=pl.id;
       renderPlaylistOptions();
       dom.playlistSelect.value=pl.id;
       saveLibraryToStorage();
@@ -3044,7 +2091,7 @@
     // ===================== 搜索加载更多 =====================
 
     function canAutoLoadMore(){
-      return !state.searchInProgress && !state.noMoreResults;
+      return !!state.searchKeyword && !state.searchInProgress && !state.noMoreResults;
     }
     function requestMoreResults(){
       const enabled=Object.keys(state.enabledSources).filter(k=>state.enabledSources[k]);
@@ -3061,98 +2108,7 @@
       searchAllSources(false);
     }
 
-    // ===================== 背景粒子 & 水波纹 =====================
 
-    function setupParticles(){
-      const canvas=$('bg-canvas');const ctx=canvas.getContext('2d');
-      function resize(){
-        const dpr=window.devicePixelRatio||1;
-        canvas.width=window.innerWidth*dpr;
-        canvas.height=window.innerHeight*dpr;
-        ctx.setTransform(dpr,0,0,dpr,0,0);
-      }
-      resize();window.addEventListener('resize',resize);
-      const parts=[];
-      const N=90;
-      for(let i=0;i<N;i++){
-        parts.push({
-          x:Math.random()*window.innerWidth,
-          y:Math.random()*window.innerHeight,
-          vx:(Math.random()-0.5)*0.4,
-          vy:(Math.random()-0.5)*0.4,
-          r:1+Math.random()*2.5,
-          baseR:1+Math.random()*2.5,
-          hue:200+Math.random()*120,
-          a:0.22+Math.random()*0.3
-        });
-      }
-      let mouse={x:window.innerWidth/2,y:window.innerHeight/2};
-      window.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
-      function tick(){
-        ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
-        const pulse = 1 + audioLevel * 2.2;
-        for(const p of parts){
-          p.x+=p.vx; p.y+=p.vy; p.hue+=0.08;
-          if(p.x<-40)p.x=window.innerWidth+40;
-          if(p.x>window.innerWidth+40)p.x=-40;
-          if(p.y<-40)p.y=window.innerHeight+40;
-          if(p.y>window.innerHeight+40)p.y=-40;
-          const dx=p.x-mouse.x,dy=p.y-mouse.y;
-          const dist=Math.sqrt(dx*dx+dy*dy);
-          const push=Math.max(0,140-dist)/140;
-          p.x+=dx*0.011*push; p.y+=dy*0.011*push;
-          ctx.beginPath();
-          ctx.arc(p.x,p.y,p.baseR*pulse,0,Math.PI*2);
-          const light = Math.min(80, 60 + audioLevel*40);
-          ctx.fillStyle=`hsla(${p.hue},70%,${light}%,${p.a})`;
-          ctx.fill();
-        }
-        ctx.lineWidth=0.45;
-        for(let i=0;i<parts.length;i++){
-          for(let j=i+1;j<parts.length;j++){
-            const a=parts[i],b=parts[j];
-            const dx=a.x-b.x,dy=a.y-b.y;
-            const d=Math.sqrt(dx*dx+dy*dy);
-            if(d<100){
-              const al=0.10*(1-d/100)*(0.6+audioLevel*1.5);
-              ctx.beginPath();
-              ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
-              ctx.strokeStyle=`rgba(120,160,255,${al})`;
-              ctx.stroke();
-            }
-          }
-        }
-        requestAnimationFrame(tick);
-      }
-      tick();
-    }
-
-    function setupRipple(){
-      document.addEventListener('pointerdown',e=>{
-        const target=e.target.closest('.ripple-target, .btn, .track-item, .search-mini-item');
-        if(!target)return;
-        const rect=target.getBoundingClientRect();
-        const x=e.clientX-rect.left, y=e.clientY-rect.top;
-        const max=Math.max(rect.width,rect.height);
-
-        const outer=document.createElement('span');
-        outer.className='ripple-circle';
-        outer.style.left=x+'px'; outer.style.top=y+'px';
-        outer.style.width=outer.style.height=(max*2)+'px';
-
-        const inner=document.createElement('span');
-        inner.className='ripple-circle-inner';
-        inner.style.left=x+'px'; inner.style.top=y+'px';
-        inner.style.width=inner.style.height=(max*1.4)+'px';
-
-        target.appendChild(outer);
-        target.appendChild(inner);
-        setTimeout(()=>outer.remove(),800);
-        setTimeout(()=>inner.remove(),800);
-      });
-    }
-
-    // ===================== DOM / 事件绑定 =====================
 
     function setupDOM(){
       dom.searchInput=$('search-input');
@@ -3161,7 +2117,7 @@
       dom.loadMoreBtn=$('load-more-btn');
       dom.searchStatus=$('search-status');
       dom.searchCount=$('search-count');
-      dom.searchMiniList=$('search-mini-list');
+
 
       dom.coverImg=$('cover-img');
       dom.coverPlaceholder=document.querySelector('.cover-placeholder');
@@ -3216,21 +2172,11 @@
 
     function setupEvents(){
       document.querySelectorAll('.lang-btn').forEach(btn=>{
-        btn.addEventListener('click',()=>setLanguage(btn.dataset.lang));
+        btn.addEventListener('click',()=>{setLanguage(btn.dataset.lang);renderPlaylistList()});
       });
 
-      dom.searchBtn.addEventListener('click',()=>{
-        state.searchKeyword=dom.searchInput.value.trim(); state.noMoreResults=false;
-        searchAllSources(true);
-      });
-      dom.searchInput.addEventListener('keydown',e=>{
-        if(e.key==='Enter'){
-          state.searchKeyword=dom.searchInput.value.trim();
-          state.noMoreResults=false;
-          searchAllSources(true);
-        }
-      });
-
+      dom.searchBtn.onclick=()=>searchAllSources(true);
+      dom.searchInput.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)searchAllSources(true)};
       document.querySelectorAll('.source-chip input').forEach(cb=>{
         cb.addEventListener('change',()=>{state.enabledSources[cb.dataset.source]=cb.checked;});
       });
@@ -3239,29 +2185,8 @@
         state.perSourceLimit=parseInt(dom.limitSelect.value,10)||10;
       });
 
-      dom.loadMoreBtn.addEventListener('click',()=>{
-        const enabled=Object.keys(state.enabledSources).filter(k=>state.enabledSources[k]);
-        if(!enabled.length){showToast(t('searchStatusNoSource'));return;}
-
-        enabled.forEach(s=>{
-          if(s==='netease'){
-            state.perSourcePage.netease = (state.perSourcePage.netease || 1) + 1;
-          }else{
-            state.perSourceCurrentLimit[s]=(state.perSourceCurrentLimit[s]||state.perSourceLimit)+state.perSourceLimit;
-          }
-        });
-
-        state.noMoreResults=false;
-        searchAllSources(false);
-      });
-
-      dom.searchMiniList.addEventListener('scroll',()=>{
-        if(!canAutoLoadMore())return;
-        if(dom.searchMiniList.scrollTop + dom.searchMiniList.clientHeight >= dom.searchMiniList.scrollHeight-10){
-          requestMoreResults();
-        }
-      });
-
+      dom.loadMoreBtn.disabled=true;
+      dom.loadMoreBtn.onclick=()=>{if(canAutoLoadMore())requestMoreResults()};
       dom.playlistMain.addEventListener('scroll',()=>{
         const activeTab=document.querySelector('.playlist-tab.active')?.dataset.tab||'results';
         if(activeTab!=='results')return;
@@ -3288,51 +2213,38 @@
         if(dur>0){
           const r=cur/dur;
           dom.progressBar.style.transform='scaleX('+r+')';
-          const w=dom.progressWrapper.clientWidth;
-          dom.progressHandle.style.left=(w*r)+'px';
+
+          dom.progressHandle.style.left=(100*r)+'%';
         }
-        const intensity = Math.abs(Math.sin(cur * 2.3));
-        audioLevel = 0.3 + 0.7 * intensity * (dom.audio.volume || 1);
+
         updateLyricsHighlight(cur);
       });
       dom.audio.addEventListener('play',()=>{
+        if(dom.audio.paused)return;
         state.isPlaying=true;
         dom.playBtn.textContent='⏸';
         dom.playerStatus.textContent=t('playerStatusPlaying');
       });
       dom.audio.addEventListener('pause',()=>{
+        if(loading||!dom.audio.paused||dom.audio.ended)return;
         state.isPlaying=false;
         dom.playBtn.textContent='▶';
         dom.playerStatus.textContent=t('playerStatusPaused');
-        audioLevel = 0;
-      });
-      dom.audio.addEventListener('ended',()=>{
-        audioLevel = 0;
-        playNext('next');
-      });
 
-      dom.progressWrapper.addEventListener('click',e=>{
-        const rect=dom.progressWrapper.getBoundingClientRect();
-        const r=(e.clientX-rect.left)/rect.width;
-        const dur=dom.audio.duration||0;
-        dom.audio.currentTime=Math.max(0,Math.min(dur,dur*r));
       });
+      const bar=dom.progressWrapper;
+      function seekAt(e){
+        const rect=bar.getBoundingClientRect(),duration=dom.audio.duration;
+        if(Number.isFinite(duration))dom.audio.currentTime=duration*Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+      }
+      bar.onpointerdown=e=>{bar.setPointerCapture(e.pointerId);seekAt(e)};
+      bar.onpointermove=e=>{if(bar.hasPointerCapture(e.pointerId))seekAt(e)};
 
       document.querySelectorAll('.playlist-tab').forEach(tab=>{
         tab.addEventListener('click',()=>{
           document.querySelectorAll('.playlist-tab').forEach(el=>el.classList.toggle('active',el===tab));
-          const tName=tab.dataset.tab;
-          if(tName==='results'){
-            state.playContext.type='results';state.playContext.playlistId=null;
-          }else if(tName==='favorites'){
-            state.playContext.type='favorites';state.playContext.playlistId=null;
-          }else{
-            state.playContext.type='playlist';
-            if(state.playlists.length&&!state.playContext.playlistId)state.playContext.playlistId=state.playlists[0].id;
-          }
+          dom.playlistMain.scrollTop=0;
           renderPlaylistList();
-          const list=getActiveList();
-          if(!state.currentTrack && list.length) playFromList(state.playContext.type,0,state.playContext.playlistId);
         });
       });
 
@@ -3346,7 +2258,7 @@
       dom.playlistCloseBtn.addEventListener('click',closePlaylistModal);
       dom.playlistModal.addEventListener('click',e=>{if(e.target===dom.playlistModal)closePlaylistModal();});
       dom.playlistSelect.addEventListener('change',()=>{
-        state.playContext.playlistId=dom.playlistSelect.value;
+        state.selectedId=dom.playlistSelect.value;
         renderPlaylistList();
       });
       dom.addCurrentBtn.addEventListener('click',addCurrentToPlaylist);
@@ -3358,6 +2270,8 @@
       document.querySelectorAll('.playmode-btn').forEach(btn=>{
         btn.addEventListener('click',()=>{
           state.playMode=btn.dataset.mode;
+          dom.audio.loop=state.playMode==='single';
+          save('mode',state.playMode);planNext();
           setPlaymodeUI();
           if(state.playMode==='list')showToast(t('toastPlaymodeList'));
           else if(state.playMode==='single')showToast(t('toastPlaymodeSingle'));
@@ -3366,8 +2280,9 @@
       });
 
       document.addEventListener('keydown',e=>{
+        if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
         const tag=document.activeElement.tagName.toLowerCase();
-        const typing=(tag==='input'||tag==='textarea');
+        const typing=(tag==='input'||tag==='textarea'||tag==='select');
         const playlistOpen=dom.playlistModal.classList.contains('show');
         const shortcutOpen=dom.shortcutModal.classList.contains('show');
 
@@ -3408,8 +2323,20 @@
       setupDOM();
       try{const lg=localStorage.getItem('pikachu-music-lang'); if(lg)state.language=lg;}catch(e){}
       loadLibraryFromStorage();
-      setupParticles();
-      setupRipple();
+      mediaControls();
+      document.querySelector('.cover-wrapper').onclick=()=>document.body.classList.toggle('expanded');
+      dom.trackTitle.onclick=()=>document.body.classList.toggle('expanded');
+      dom.coverImg.onerror=()=>{dom.coverImg.style.display='none';dom.coverPlaceholder.style.display='flex'};
+      dom.volumeSlider.value=read('volume',0.8);
+      dom.audio.onvolumechange=()=>save('volume',dom.audio.volume);
+      state.playMode=read('mode','list');
+      dom.audio.loop=state.playMode==='single';
+      const cover=document.querySelector('.cover-wrapper');
+      cover.setAttribute('role','button');cover.tabIndex=0;
+      cover.setAttribute('aria-label','展开或收起歌词');
+      cover.onkeydown=e=>{if(e.key==='Enter')cover.click()};
+      dom.playlistNameInput.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)createPlaylist()};
+
       setupEvents();
       setLanguage(state.language);
       renderPlaylistOptions();
