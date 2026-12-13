@@ -205,6 +205,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
 #mixHint{font-size:13px;color:#73737b;padding-bottom:13px}
 @media(max-width:760px){.mixActions button{padding:9px 10px;font-size:13px}.mixActions label{font-size:12px;gap:5px}.mixActions{gap:6px;margin-top:12px}#mixHint{font-size:12px}.playlist-tab{min-width:0;padding-inline:0}.track-meta-sub span:last-child{font-size:10px}}
 @media(max-width:360px){.mixActions button{padding:8px 6px}#mixStart{gap:3px}}
+    .quality-badge{float:right;font-size:10px;line-height:16px;border:1px solid #e52a5344;padding:0 5px;color:var(--accent);border-radius:5px;font-weight:600;margin:2px 0 0 5px}
   </style>
   <meta name="theme-color" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -712,6 +713,41 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
       return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
     }
 
+    // Keep edition markers and distinct performers, ignoring typography and artist ordering.
+    function recordingKey(t){
+      const title=String(t.title||'').normalize('NFKC').toLowerCase().replace(/[【〔\[]/g,'(').replace(/[】〕\]]/g,')').replace(/\s+/g,'').replace(/\((原版|原唱|单曲版|original)\)$/,'');
+      const artist=String(t.artist||'').normalize('NFKC').toLowerCase().split(/\s*(?:、|,|\/|&|;|\bfeat\.?\s+)\s*/).map(x=>x.replace(/\s+/g,'')).filter(Boolean).sort().join('&');
+      return title&&artist?title+'|'+artist:t.uid;
+    }
+    const sameSong=(a,b)=>!!a&&!!b&&(a.uid===b.uid||recordingKey(a)===recordingKey(b));
+    function qualityScore(x){
+      return (x.quality==='lossless'?100000:0)+(Number(x.rate)||parseInt(x.qualityLabel,10)||0);
+    }
+    function combineSources(tracks,cache){
+      const groups=new Map();
+      for(const t of tracks){
+        const k=recordingKey(t);
+        if(!groups.has(k))groups.set(k,[]);
+        groups.get(k).push(t);
+      }
+      return Array.from(groups,([key,versions])=>{
+        versions.sort((a,b)=>qualityScore(b)-qualityScore(a)||Number(!!b.cover)-Number(!!a.cover));
+        const best=versions[0],cover=versions.find(t=>t.cover)?.cover;
+        let entry=cache.get(key);
+        if(!entry){
+          entry={...best,cover,versions};
+          cache.set(key,entry);
+        }else{
+          if(entry.versions.length!==versions.length){
+            entry.versions=versions;
+            if(entry!==state.currentTrack&&!requests.has(entry)){
+              Object.assign(entry,best,{cover,checked:false,resolvedAt:0});
+            }
+          }
+        }
+        return entry;
+      });
+    }
     function getInterleavedSearchList(){
       const grouped={netease:[],qq:[],kuwo:[],joox:[]};
       state.searchResults.forEach(t=>{if(grouped[t.source])grouped[t.source].push(t);});
@@ -727,7 +763,16 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
           if(arr && i<arr.length){out.push(arr[i]);idx[s]++;added=true;}
         }
       }
-      return out;
+      const keyword=normalize(state.searchKeyword);
+      const relevance=track=>{
+        const title=normalize(track.title),artist=normalize(track.artist);
+        const exact=keyword===title||keyword===title+artist||keyword===artist+title;
+        const editions=/原唱[:： ]|翻唱|伴奏|钢琴版|现场版|\blive\b|remix/i.test(track.title);
+        const sources=new Set(track.versions.map(t=>t.source)).size;
+        return (exact?1000:0)+(keyword===artist?100:0)+(editions&&!exact?-30:0)
+            +sources*8+(track.quality==='lossless'?4:0)-Math.min(...track.versions.map(t=>t.displayIndex||0));
+      };
+      return combineSources(out,state.merged ||= new Map()).sort((a,b)=>relevance(b)-relevance(a));
     }
 
     function setLanguage(lang){
@@ -1167,6 +1212,9 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
           if(!rid)return;
 
           const uid=`kuwo-${rid}`;
+          const formats=Array.isArray(it.types)?it.types:[];
+          const lossless=formats.some(x=>/^(flac|alac|wav|ape)$/i.test(x.format));
+          const rate=Math.max(0,...formats.map(x=>Number(x.bitrate)||0));
           if(bucket.trackMap.has(uid))return;
 
           const track={
@@ -1180,13 +1228,8 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
             artist:it.singer||'',
             album:it.album||'',
 
-            cover:it.picture||null,
-            audioUrl:null,
-            lrc:null,
-            lrcUrl:null,
-            detailsLoaded:false,
-            quality:null,
-            qualityLabel:null
+            cover:it.picture||null,audioUrl:null,lrc:null,lrcUrl:null,detailsLoaded:false,rate,
+            quality:lossless?'lossless':null,qualityLabel:lossless?'LOSSLESS':rate?rate+'K':null
           };
 
           bucket.trackMap.set(uid,track);
@@ -1420,7 +1463,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
           state.perSourcePage[k]=1;
           state.perSourceCurrentLimit[k]=state.perSourceLimit;
         }
-        state.searchResults=[];
+        state.searchResults=[];state.merged=new Map();
         state.trackMap.clear();
         state.noMoreResults=false;
         document.querySelector('[data-tab="results"]').click();
@@ -1436,12 +1479,13 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
         try{await handlers[source](...args,controller.signal)}catch{failed++}
         if(run!==searchRun)return;
         if(state.queueResults===state.searchResults){
-          const known=new Set(queue.map(track=>track.uid));
+          const known=new Set(queue.map(recordingKey));
           const previousSize=queue.length;
-          queue.push(...getInterleavedSearchList().filter(track=>!known.has(track.uid)));
+          queue.push(...getInterleavedSearchList().filter(track=>!known.has(recordingKey(track))));
           if(previousSize!==queue.length&&state.playContext.index===previousSize-1)planNext();
         }
-        dom.searchCount.textContent=state.searchResults.length;
+        const total=getInterleavedSearchList().length;
+        dom.searchCount.textContent=total+local(' 首',' songs');
         if(document.querySelector('[data-tab="results"].active'))renderPlaylistList();
       }));
       clearTimeout(timer);
@@ -1558,6 +1602,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
         if(!best)throw Error('No playable QQ source');
         track.alternates=options;
         track.audioUrl=best.url;
+        track.rate=best.rate;
         track.quality=best.tag;
         track.qualityLabel=best.label;
         track.qqQualityText=best.label;
@@ -1578,7 +1623,9 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
       if(!j || !j.data || Array.isArray(j.data)) throw new Error('kuwo OIAPI detail failed');
 
       const d=j.data;
+      if(d.rid&&track.songid&&String(d.rid).replace(/^MUSIC_/,'')!==String(track.songid).replace(/^MUSIC_/,''))throw Error('Kuwo song changed');
       Object.assign(track,{
+        rate:Number(d.bitrate)||0,
         title:d.song || track.title,
         artist:d.singer || track.artist,
         album:d.album || track.album,
@@ -1598,7 +1645,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
       }else if(track.audioUrl){
         const q=inferQualityFromUrl(track.audioUrl);
         track.quality=q.tag;
-        track.qualityLabel=q.label;
+        track.qualityLabel=q.label||(track.rate?track.rate+'K':null);
       }
     }
 
@@ -1769,7 +1816,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
 
     function isFavorite(track){
       if(!track)return false;
-      return state.favorites.some(x=>x.uid===track.uid);
+      return state.favorites.some(x=>sameSong(x,track));
     }
     function updateMainFavButton(){
       const tr=state.currentTrack;
@@ -1779,7 +1826,39 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
 
     let playRun=0,queue=[],planned=null,deadline,loading=false,skips=0;
     const requests=new WeakMap();
+    async function bestSource(track){
+      const choices=[];
+      let done=false;
+      const jobs=track.versions.map(async original=>{
+        const option={...original,alternates:[]};
+        if(!option.audioUrl)await ensureTrackDetails(option);
+        if(done||!option.audioUrl)return;
+        const {alternates,...base}=option;
+        choices.push(base);
+        for(const v of alternates||[])choices.push({...base,audioUrl:v.url,quality:v.tag,qualityLabel:v.label,rate:v.rate});
+      });
+      let timer;
+      const all=Promise.allSettled(jobs);
+      await Promise.race([all,new Promise(resolve=>timer=setTimeout(resolve,3000))]);
+      clearTimeout(timer);
+      if(!choices.length)await all;
+      done=true;
+      const urls=new Set();
+      const sorted=choices.sort((a,b)=>qualityScore(b)-qualityScore(a)).filter(x=>!urls.has(x.audioUrl)&&urls.add(x.audioUrl));
+      if(!sorted.length)throw Error('No available version');
+      const winner=sorted.shift();
+      const lrc=winner.lrc||sorted.find(x=>x.lrc)?.lrc;
+      Object.assign(track,winner,{cover:winner.cover||track.cover,lrc,checked:true,resolvedAt:Date.now(),
+        alternates:sorted.map(x=>({url:x.audioUrl,tag:x.quality,label:x.qualityLabel,sourceTrack:x}))});
+
+    }
     function prepare(track){
+      if(track.versions?.length>1&&(!track.checked||!track.audioUrl||Date.now()-track.resolvedAt>=600000)){
+        if(requests.has(track))return requests.get(track);
+        const pending=bestSource(track).finally(()=>requests.delete(track));
+        requests.set(track,pending);
+        return pending;
+      }
       if(track.source==='netease' && !track.lrcUrl && track.songid){
         track.lrcUrl='https://api.qijieya.cn/meting/?server=netease&type=lrc&id='+encodeURIComponent(track.songid);
       }
@@ -1819,6 +1898,11 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
       const alternate=track.alternates?.shift();
       if(alternate){
         const resumeAt=dom.audio.currentTime||0;
+        if(alternate.sourceTrack){
+          const backup=alternate.sourceTrack;
+          Object.assign(track,backup,{cover:backup.cover||track.cover,lrc:backup.lrc||track.lrc});
+          if(document.body.dataset.view==='results')renderPlaylistList();
+        }
         track.audioUrl=alternate.url;
         track.quality=alternate.tag;
         track.qualityLabel=alternate.label;
@@ -1959,7 +2043,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
 
 
       paintPlayer(false);
-      document.querySelectorAll('.track-item').forEach(row=>row.classList.toggle('playing',row.dataset.uid===track.uid));
+      document.querySelectorAll('.track-item').forEach(row=>row.classList.toggle('playing',row.dataset.uid===track.uid||row.dataset.song===recordingKey(track)));
       try{
         const pending=prepare(track);
         if(pending)await pending;
@@ -1970,6 +2054,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
           if(run===playRun&&resumeAt<a.duration-1)a.currentTime=resumeAt;
         },{once:true});
         const start=a.play();
+        if(track.versions&&document.body.dataset.view==='results')renderPlaylistList();
         syncMedia();
         applyUI();
         if(track.lrc){state.lyricLines=parseLRC(track.lrc);renderLyrics()}
@@ -2035,7 +2120,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
 
     function toggleFavoriteCurrent(){
       const tr=state.currentTrack; if(!tr)return;
-      const i=state.favorites.findIndex(x=>x.uid===tr.uid);
+      const i=state.favorites.findIndex(x=>sameSong(x,tr));
       if(i>=0){state.favorites.splice(i,1);showToast(t('toastRemovedFavorite'));}
       else{state.favorites.push(tr);showToast(t('toastAddedFavorite'));}
       saveLibraryToStorage();
@@ -2158,8 +2243,8 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
       list.forEach((track,idx)=>{
         const item=document.createElement('div');
         item.className='track-item ripple-target';
-        item.dataset.uid=track.uid;
-        if(state.currentTrack && state.currentTrack.uid===track.uid) item.classList.add('playing');
+        item.dataset.uid=track.uid;item.dataset.song=recordingKey(track);
+        if(sameSong(state.currentTrack,track)) item.classList.add('playing');
 
         const index=document.createElement('div');
         index.className='track-index'; index.innerHTML=icon('note');
@@ -2175,16 +2260,27 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
         sub.className='track-meta-sub';
         const aSpan=document.createElement('span'); aSpan.textContent=track.artist||'';
         const sSpan=document.createElement('span');
-        const dot=document.createElement('span'); dot.className='source-dot '+track.source;
+
         const key=track.source==='netease'?'sourceNetease':
                  track.source==='qq'?'sourceQQ':
                  track.source==='joox'?'sourceJoox':'sourceKuwo';
         const txt=document.createElement('span'); txt.textContent=t(key);
+        if(activeTab==='results'){
+          const label=track.quality==='lossless'?local('无损','Lossless'):track.qualityLabel;
+          if(label){
+            const badge=document.createElement('span');
+            badge.className='quality-badge';badge.textContent=label;
+            badge.title=local('音源标注的音质','Source quality');
+            title.prepend(badge);
+          }
+          const sourceCount=new Set(track.versions.map(x=>x.source)).size;
+          if(sourceCount>1)txt.textContent+=' · '+sourceCount+local(' 源',' sources');
+        }
         if(activeTab==='radio'){
           const reasons={fav:local('收藏','Saved'),heard:local('常听','Replay'),saved:local('歌单','Library'),artist:local('喜欢的歌手','Artist'),pop:local('流行','Pop')};
           txt.textContent=(reasons[track.reason]||'')+' · '+t(key);
         }
-        sSpan.appendChild(dot);sSpan.appendChild(txt);
+        sSpan.appendChild(txt);
         sub.appendChild(aSpan);sub.appendChild(sSpan);
         meta.appendChild(title);meta.appendChild(sub);
 
@@ -2208,7 +2304,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
             const i=visible.findIndex(x=>x.uid===track.uid);
             playFromList('results',i);
           }else if(activeTab==='favorites'){
-            const i=state.favorites.findIndex(x=>x.uid===track.uid);
+            const i=state.favorites.findIndex(x=>sameSong(x,track));
             playFromList('favorites',i);
           }else{
             const plId=dom.playlistSelect.value;
@@ -2219,7 +2315,7 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
         });
         fBtn.addEventListener('click',ev=>{
           ev.stopPropagation();
-          const i=state.favorites.findIndex(x=>x.uid===track.uid);
+          const i=state.favorites.findIndex(x=>sameSong(x,track));
           if(i>=0){state.favorites.splice(i,1);showToast(t('toastRemovedFavorite'));}
           else{state.favorites.push(track);showToast(t('toastAddedFavorite'));}
           saveLibraryToStorage();
