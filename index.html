@@ -1939,11 +1939,12 @@ body:not(.expanded) .player-controls .progress-row{top:auto;bottom:-12px;inset-i
           nexttrack:()=>playNext('next'),previoustrack:()=>playNext('prev'),
           seekto:e=>seek(e.seekTime),seekforward:e=>seek(a.currentTime+(e.seekOffset||10)),
           seekbackward:e=>seek(a.currentTime-(e.seekOffset||10))};
-        // Let iOS prefer track controls over the competing skip-10s buttons.
+        // Some iOS lock screens keep the 10-second icons even without seek handlers.
+        // Map both button pairs to the queue and keep absolute scrubbing separate.
         if(/iPhone|iPod|iPad/.test(navigator.userAgent)||
            (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){
-          actions.seekforward=null;
-          actions.seekbackward=null;
+          actions.seekforward=()=>queue.length>1?actions.nexttrack():seek(a.currentTime+10);
+          actions.seekbackward=()=>queue.length>1?actions.previoustrack():seek(a.currentTime-10);
         }
         for(const [key,fn] of Object.entries(actions))try{session.setActionHandler(key,fn)}catch{}
       }
