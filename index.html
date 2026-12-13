@@ -55,7 +55,7 @@ footer{text-align:center;padding-top:12px;font-size:11px}.empty{text-align:cente
 .layout{display:flex;flex-direction:column;gap:6px}.playlist-panel{flex:1}.source-row{margin:6px 0;justify-content:space-between;gap:1px}.source-chip{padding:7px 5px;font-size:12px}.playlist-tab{font-size:14px}.track-item{padding:6px 0;grid-template-columns:20px minmax(0,1fr) auto}
 .player-panel{order:3;margin:0 -14px;border-radius:18px 18px 0 0;padding:12px 16px 10px;flex:none;display:grid;grid-template-columns:50px 1fr;gap:7px 12px;background:#27262b}
 .cover-wrapper{width:50px;margin:0;border-radius:9px;cursor:pointer}.cover-disc{width:40px}.track-title-row{min-width:0}.track-title{font-size:16px}.track-artist{font-size:13px;margin-bottom:0}.player-controls{grid-column:1/-1;gap:0}.control-row,.control-main{justify-content:center}.control-main{gap:28px}.control-main .btn-icon{width:54px;height:48px}.play-btn{width:48px;height:48px}.lyrics-container{display:none}
-.expanded .player-panel{position:fixed;inset:0;display:flex;z-index:12;padding:calc(20px + env(safe-area-inset-top)) 22px calc(15px + env(safe-area-inset-bottom));background:linear-gradient(#433925,#191a20)}
+.expanded .track-tags{display:flex}.expanded .player-panel{position:fixed;inset:0;display:flex;z-index:12;padding:calc(20px + env(safe-area-inset-top)) 22px calc(15px + env(safe-area-inset-bottom));background:linear-gradient(#433925,#191a20)}
 .expanded .cover-wrapper{width:25vh;align-self:center}.expanded .cover-disc{width:20vh}.expanded .lyrics-container,.expanded .status-pill,.expanded #download-btn{display:block}.expanded .track-title{font-size:21px}
 #toast{bottom:190px!important;width:max-content;max-width:90vw}
 }
@@ -322,7 +322,7 @@ select,.modal input{font-size:16px}
                 <div id="track-artist" class="track-artist"></div>
                 <div class="track-tags">
                   <span id="track-source-pill" class="source-pill" style="display:none;"></span>
-                  <span id="track-quality-pill" class="lossless-pill" style="display:none;">LOSSLESS</span>
+                  <span id="track-quality-pill" title="优先最高可用音质" class="lossless-pill" style="display:none;">LOSSLESS</span>
                 </div>
               </div>
               <div class="player-actions">
@@ -413,7 +413,7 @@ select,.modal input{font-size:16px}
     </main>
 
     <footer>
-      <span data-i18n="footerText">MusicSquare · Zhenchao Jin  ·  音乐版权归各平台与原作者所有</span>
+      <span data-i18n="footerText">MusicSquare 1.1 · Zhenchao Jin  ·  音乐版权归各平台与原作者所有</span>
     </footer>
   </div>
 
@@ -539,7 +539,7 @@ select,.modal input{font-size:16px}
         exportPlaylist:"导出歌单",
         deletePlaylist:"删除歌单",
         removeFromPlaylist:"从歌单移除",
-        footerText:"MusicSquare · Zhenchao Jin  ·  音乐版权归各平台与原作者所有",
+        footerText:"MusicSquare 1.1 · Zhenchao Jin  ·  音乐版权归各平台与原作者所有",
         toastAddedFavorite:"已添加到收藏",
         toastRemovedFavorite:"已从收藏移除",
         toastAddedToPlaylist:"已添加到歌单",
@@ -768,8 +768,7 @@ select,.modal input{font-size:16px}
       if (losslessExts.includes(ext)) {
         return {tag:'lossless', label:'LOSSLESS'};
       }
-      // 其他一律当作 320K 显示
-      return {tag:'320k', label:'320K'};
+      return {tag:null,label:''};
     }
 
     // ===================== 歌单缓存 / 导出 =====================
@@ -1365,27 +1364,17 @@ select,.modal input{font-size:16px}
         `&type=json` +
         `&mid=${encodeURIComponent(mid)}`;
 
-    // 选择一个“最好”的播放链接（你也可以按需改优先级）
-    function pickBestPlayUrl(d) {
-        if(matchMedia('(max-width:760px)').matches){
-          if(d.song_play_url_hq)return {url:d.song_play_url_hq,tag:'hq',label:'HQ'};
-          if(d.song_play_url_standard)return {url:d.song_play_url_standard,tag:'standard',label:'STD'};
-        }
-        // lossless
-        if (d.song_play_url_sq) return { url: d.song_play_url_sq, tag: 'lossless', label: 'LOSSLESS', text: `SQ ${d.kbps_sq || ''}`.trim() };
-        if (d.song_play_url_pq) return { url: d.song_play_url_pq, tag: 'lossless', label: 'LOSSLESS', text: `PQ ${d.kbps_pq || ''}`.trim() };
-
-        // other variants
-
-        if (d.song_play_url_hq) return { url: d.song_play_url_hq, tag: 'hq', label: 'HQ', text: `HQ ${d.kbps_hq || ''}`.trim() };
-
-        if (d.song_play_url_standard) return { url: d.song_play_url_standard, tag: 'standard', label: 'STD', text: `STD ${d.kbps_standard || ''}`.trim() };
-        if (d.song_play_url_fq) return { url: d.song_play_url_fq, tag: 'low', label: 'LOW', text: `FQ ${d.kbps_fq || ''}`.trim() };
-
-        // fallback
-        if (d.song_play_url) return { url: d.song_play_url, tag: null, label: null, text: null };
-
-        return { url: null, tag: null, label: null, text: null };
+    // Both desktop and mobile prefer the highest available original recording.
+    function variants(d){
+      const seen=new Set();
+      return ['sq','pq','hq','','standard','fq'].map(key=>{
+        const suffix=key?'_'+key:'';
+        const url=d['song_play_url'+suffix],rate=Number(d['kbps'+suffix])||0;
+        const lossless=inferQualityFromUrl(typeof url==='string'?url:'').tag==='lossless'||key==='sq'||key==='pq';
+        return {url,rate,lossless,tag:lossless?'lossless':key,
+          label:lossless?'LOSSLESS':rate?rate+'K':key.toUpperCase()};
+      }).filter(x=>typeof x.url==='string'&&/^https?:\/\//i.test(x.url)&&!seen.has(x.url)&&seen.add(x.url))
+        .sort((a,b)=>Number(b.lossless)-Number(a.lossless)||b.rate-a.rate);
     }
 
     try {
@@ -1405,31 +1394,15 @@ select,.modal input{font-size:16px}
         track.pageUrl = d.song_h5_url || track.pageUrl;
 
         // 播放链接（按优先级挑一个）
-        const best = pickBestPlayUrl(d);
-        track.audioUrl = best.url || track.audioUrl;
-
-        // 歌词
-        track.lrc = d.song_lyric || d.lyric || track.lrc;
-
-        // 文本信息（你原来用 qqQualityText，这里塞 vip + kbps/size 等）
-        track.qqQualityText =
-        best.text ||
-        (d.vip ? `VIP:${d.vip}` : null) ||
-        track.qqQualityText;
-
-        // quality / label：先用我们自己的选择，再用你已有 inferQualityFromUrl 兜底
-        if (best.tag && best.label) {
-        track.quality = best.tag;
-        track.qualityLabel = best.label;
-        }
-
-        if (track.audioUrl) {
-        const q = inferQualityFromUrl(track.audioUrl);
-        if (q && q.label) {
-            track.quality = q.tag;
-            track.qualityLabel = q.label;
-        }
-        }
+        const options=variants(d);
+        const best=options.shift();
+        if(!best)throw Error('No playable QQ source');
+        track.alternates=options;
+        track.audioUrl=best.url;
+        track.quality=best.tag;
+        track.qualityLabel=best.label;
+        track.qqQualityText=best.label;
+        track.lrc=d.song_lyric||d.lyric||track.lrc;
 
         track.detailsLoaded = true;
     } catch (e) {
@@ -1513,7 +1486,7 @@ select,.modal input{font-size:16px}
       }
 
       async function pickJooxPlayUrl(links){
-        const order=['Atmos全景声','无损FLAC','Hi-Res无损','母带无损','OGG 320','MP3 320','AAC 192','OGG 192','MP3 128','AAC 96','AAC 48'];
+        const order=['母带无损','Hi-Res无损','无损FLAC','Atmos全景声','MP3 320','OGG 320','AAC 192','OGG 192','MP3 128','AAC 96','AAC 48'];
         for(const name of order){
           const u=links[name];
           if(!u)continue;
@@ -1655,6 +1628,7 @@ select,.modal input{font-size:16px}
       if(requests.has(track))return requests.get(track);
       track.audioUrl=null;
       track.detailsLoaded=false;
+      track.alternates=[];
       const pending=ensureTrackDetails(track).then(()=>{
         if(track.audioUrl)track.resolvedAt=Date.now();
       }).finally(()=>requests.delete(track));
@@ -1683,6 +1657,15 @@ select,.modal input{font-size:16px}
       clearTimeout(deadline);
       loading=false;
       const track=state.currentTrack;
+      const alternate=track.alternates?.shift();
+      if(alternate){
+        const resumeAt=dom.audio.currentTime||0;
+        track.audioUrl=alternate.url;
+        track.quality=alternate.tag;
+        track.qualityLabel=alternate.label;
+        track.qqQualityText=alternate.label;
+        return playTrack(track,state.playContext,true,resumeAt);
+      }
       track.audioUrl=null;
       track.detailsLoaded=false;
       dom.audio.pause();
@@ -1730,6 +1713,17 @@ select,.modal input{font-size:16px}
       a.addEventListener('pause',()=>{
         if(a.paused&&!loading&&!a.ended){clearTimeout(deadline);if(session)session.playbackState='paused'}
       });
+      // In a backgrounded iPhone web app, hand off while audio is still
+      // active. Only use an already resolved URL and keep ended as fallback.
+      if(/iPhone|iPod/.test(navigator.userAgent)){
+        a.addEventListener('timeupdate',()=>{
+          if(!document.hidden||loading||a.paused||a.ended||a.seeking||a.loop||
+             state.playMode==='single'||planned===null||queue.length<2)return;
+          const left=a.duration-a.currentTime,next=queue[planned];
+          if(a.duration>5&&left>0&&left<=0.35&&next?.audioUrl&&
+             (!next.resolvedAt||Date.now()-next.resolvedAt<600000))playNext('next',true);
+        });
+      }
       a.addEventListener('ended',()=>{
         if(!a.ended||loading)return;
         if(state.playMode==='single'){a.currentTime=0;const run=playRun;a.play().catch(()=>failedPlayback(run))}
@@ -1737,7 +1731,7 @@ select,.modal input{font-size:16px}
       });
     }
 
-    async function playTrack(track,context,automatic=false){
+    async function playTrack(track,context,automatic=false,resumeAt=0){
       if(!track)return;
       const run=++playRun,a=dom.audio;
       clearTimeout(deadline);
@@ -1746,7 +1740,7 @@ select,.modal input{font-size:16px}
       loading=true;
       // Reuse the unlocked media element. On natural end, switch a ready
       // source synchronously without first unloading the audio session.
-      if(!automatic||!a.ended||!track.audioUrl){
+      if(!automatic||!track.audioUrl||a.error){
         a.pause();
         a.removeAttribute('src');
         a.load();
@@ -1811,6 +1805,9 @@ select,.modal input{font-size:16px}
         if(run!==playRun)return;
         if(!track.audioUrl)throw Error('No audio');
         a.src=track.audioUrl;
+        if(resumeAt>0)a.addEventListener('loadedmetadata',()=>{
+          if(run===playRun&&resumeAt<a.duration-1)a.currentTime=resumeAt;
+        },{once:true});
         const start=a.play();
         syncMedia();
         applyUI();
